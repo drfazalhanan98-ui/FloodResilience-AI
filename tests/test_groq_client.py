@@ -23,6 +23,8 @@ def test_successful_response_is_trimmed(monkeypatch):
         @staticmethod
         def create(**kwargs):
             assert kwargs["model"] == groq_client.DEFAULT_GROQ_MODEL
+            assert kwargs["reasoning_effort"] == "low"
+            assert kwargs["max_completion_tokens"] == 8192
             assert kwargs["messages"][1]["content"].endswith("Prepare a summary")
             return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="  Advisory response  "))])
 
@@ -41,14 +43,20 @@ def test_empty_ai_response_is_rejected(monkeypatch):
     class FakeCompletions:
         @staticmethod
         def create(**_kwargs):
-            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="   "))])
+            return SimpleNamespace(
+                choices=[SimpleNamespace(
+                    message=SimpleNamespace(content=None),
+                    finish_reason="length",
+                )],
+                usage=SimpleNamespace(completion_tokens=3600),
+            )
 
     class FakeGroq:
         def __init__(self, **_kwargs):
             self.chat = SimpleNamespace(completions=FakeCompletions())
 
     monkeypatch.setattr(groq_client, "Groq", FakeGroq)
-    with pytest.raises(RuntimeError, match="empty response"):
+    with pytest.raises(RuntimeError, match="no visible answer text.*finish_reason=length"):
         groq_client.ask_floodresilience_ai("Prepare a summary")
 
 
