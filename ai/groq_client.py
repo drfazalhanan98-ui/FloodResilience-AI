@@ -233,8 +233,8 @@ def find_safety_violations(content: str, context: str) -> list[str]:
     if context_is_simulated:
         for match in SCORE_CLAIMS.finditer(text):
             sentence, relative_start = _sentence_for_match(text, match.start(), match.end())
-            window_start = max(0, relative_start - 90)
-            window_end = min(len(sentence), relative_start + len(match.group(0)) + 90)
+            window_start = max(0, relative_start - 45)
+            window_end = min(len(sentence), relative_start + len(match.group(0)) + 45)
             qualification_window = sentence[window_start:window_end]
             has_explicit_qualification = re.search(
                 r"\b(?:simulated|synthetic|demonstration|demo)\s+prototype\s+indicator\b",
