@@ -82,22 +82,30 @@ default_task = (
     "priority groups or assets; practical steps; potential responsible stakeholder "
     "roles; indicative planning timeframe; resources or data needed; and measurable "
     "monitoring indicators. For every indicator specify baseline (or state 'to be "
-    "established'), target-setting approach, measurement method, and monitoring "
-    "frequency. Include key safeguards and dependencies. Do not describe scores "
-    "as probabilities or likelihoods of flooding. Do not present proposed community "
-    "communication as an existing or live early-warning service. Do not recommend "
-    "DIY barriers, berms, embankments, channel works, or other structural measures; "
-    "if a structural option is discussed, make qualified engineering assessment, "
-    "authority approval, and downstream-impact assessment mandatory. Do not invent "
-    "local facts, budgets, named organizations, or citations. State that records "
-    "are simulated and identify what must be validated locally."
+    "established through a documented field assessment'), target-setting approach, "
+    "measurement method, and monitoring frequency. Do not invent or assume numeric "
+    "baselines, targets, percentages, rates, ratios, budgets, costs, capacity figures, "
+    "warning thresholds, river levels, rainfall thresholds, evacuation triggers, or "
+    "response-time commitments. Where no authoritative target exists, describe how "
+    "it should be set after baseline measurement and consultation with competent "
+    "authorities, technical professionals, and affected communities. Any indicative "
+    "timeframe must be labelled as a planning estimate, not a standard or promise. "
+    "Include key safeguards and dependencies. Do not describe scores as probabilities "
+    "or likelihoods of flooding. Do not present proposed community communication as "
+    "an existing or live early-warning service. Do not recommend DIY barriers, berms, "
+    "embankments, channel works, or other structural measures; if a structural option "
+    "is discussed, make qualified engineering assessment, authority approval, and "
+    "downstream-impact assessment mandatory. Do not invent local facts, budgets, "
+    "named organizations, or citations. State that records are simulated and identify "
+    "what must be validated locally. Before responding, check every numerical claim "
+    "and remove any value not supplied in the context or supported by a verified source."
 )
 
 task = st.text_area(
     "Planning question",
     value=default_task,
     height=250,
-    help="Refine the question while retaining evidence, engineering, and operational safeguards.",
+    help="Refine the question while retaining evidence, quantitative, engineering, and operational safeguards.",
 )
 
 mode = st.radio(
