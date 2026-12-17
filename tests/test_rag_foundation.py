@@ -76,9 +76,9 @@ def test_numpy_store_cosine_ranking_and_validation():
 def test_retriever_finds_relevant_passage_and_metadata():
     retriever = RAGRetriever(KeywordEmbedder())
     docs = [
-        Document("flood", "Flood and river preparedness requires inclusive planning.", {"title": "Flood Preparedness", "page_number": 2}),
-        Document("health", "Health clinics need continuity plans during emergencies.", {"title": "Health Continuity", "page_number": 4}),
-        Document("income", "Protect household income and livelihoods during recovery.", {"title": "Livelihood Recovery"}),
+        Document("flood", "Flood and river preparedness requires inclusive planning.", {"title": "Flood Preparedness", "page_number": 2, "verification_status": "verified", "license_status": "open_access", "reviewer": "test_reviewer", "review_date": "2026-12-17", "permission_evidence": "Test fixture permission evidence."}),
+        Document("health", "Health clinics need continuity plans during emergencies.", {"title": "Health Continuity", "page_number": 4, "verification_status": "verified", "license_status": "open_access", "reviewer": "test_reviewer", "review_date": "2026-12-17", "permission_evidence": "Test fixture permission evidence."}),
+        Document("income", "Protect household income and livelihoods during recovery.", {"title": "Livelihood Recovery", "verification_status": "verified", "license_status": "open_access", "reviewer": "test_reviewer", "review_date": "2026-12-17", "permission_evidence": "Test fixture permission evidence."}),
     ]
     assert retriever.index_documents(docs, chunk_size=500, overlap=30) == 3
     results = retriever.retrieve("flood river preparedness", top_k=2)
@@ -91,7 +91,7 @@ def test_retriever_empty_query_empty_index_and_duplicate_indexing():
     assert retriever.retrieve("flood") == []
     with pytest.raises(ValueError, match="non-empty"):
         retriever.retrieve(" ")
-    doc = Document("once", "Flood preparedness.")
+    doc = Document("once", "Flood preparedness.", {"verification_status": "verified", "license_status": "open_access", "reviewer": "test_reviewer", "review_date": "2026-12-17", "permission_evidence": "Test fixture permission evidence."})
     assert retriever.index_documents([doc]) == 1
     assert retriever.index_documents([doc]) == 0
     assert retriever.indexed_chunk_count == 1
