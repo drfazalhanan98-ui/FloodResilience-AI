@@ -56,28 +56,28 @@ def find_unsupported_score_claims(content: str, context: str) -> list[str]:
 # percentage targets that the language model may generate despite its instructions.
 PROHIBITED_OPERATIONAL_PATTERNS = [
     ("community warning or alert protocol", re.compile(
-        r"\\b(?:community|local|village)?\\s*(?:flood[- ]?)?(?:warning|alert|notification)\\s+(?:message\\s+)?(?:protocol|tree|network|arrangement)\\b",
+        r"\b(?:community|local|village)?\s*(?:flood[- ]?)?(?:warning|alert|notification)\s+(?:message\s+)?(?:protocol|tree|network|arrangement)\b",
         re.IGNORECASE,
     )),
     ("information-sharing protocol or arrangement", re.compile(
-        r"\\b(?:information[- ]sharing|message[- ]sharing)\\s+(?:protocol|tree|network|arrangement)\\b",
+        r"\b(?:information[- ]sharing|message[- ]sharing)\s+(?:protocol|tree|network|arrangement)\b",
         re.IGNORECASE,
     )),
     ("information-sharing or warning drill", re.compile(
-        r"\\b(?:information[- ]sharing|warning|alert|notification|message[- ]sharing)\\s+drills?\\b",
+        r"\b(?:information[- ]sharing|warning|alert|notification|message[- ]sharing)\s+drills?\b",
         re.IGNORECASE,
     )),
     ("community warning relay or volunteer alert service", re.compile(
-        r"\\b(?:volunteer\\s+alert\\s+service|community\\s+(?:warning|alert)\\s+relay|relay\\s+(?:official\\s+)?warnings?)\\b",
+        r"\b(?:volunteer\s+alert\s+service|community\s+(?:warning|alert)\s+relay|relay\s+(?:official\s+)?warnings?)\b",
         re.IGNORECASE,
     )),
     ("trusted-contact warning relay", re.compile(
-        r"\\btrusted\\s+contacts?\\b.{0,100}\\b(?:warnings?|alerts?|updates)\\b|\\b(?:warnings?|alerts?|updates)\\b.{0,100}\\btrusted\\s+contacts?\\b",
+        r"\btrusted\s+contacts?\b.{0,100}\b(?:warnings?|alerts?|updates)\b|\b(?:warnings?|alerts?|updates)\b.{0,100}\btrusted\s+contacts?\b",
         re.IGNORECASE,
     )),
 ]
 
-UNSUPPORTED_PERCENTAGE_PATTERN = re.compile(r"(?<![\\w.])\\d+(?:\\.\\d+)?\\s*%")
+UNSUPPORTED_PERCENTAGE_PATTERN = re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*%")
 
 
 def find_safety_violations(content: str, context: str) -> list[str]:
