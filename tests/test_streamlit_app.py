@@ -20,7 +20,6 @@ APP_FILES = [
 
 @pytest.mark.parametrize("app_file", APP_FILES, ids=lambda path: path.name)
 def test_streamlit_app_and_each_page_render_without_exceptions(app_file):
-    """Run each Streamlit entry point and catch import/render-time failures."""
     at = AppTest.from_file(str(app_file), default_timeout=20).run()
     assert not at.exception, (
         f"{app_file.name} raised an exception: "
@@ -37,7 +36,6 @@ def test_risk_assessment_page_exposes_district_and_community_selectors():
 
 
 def test_risk_assessment_district_selection_updates_community_options():
-    """Selecting a district must restrict the available communities."""
     page = ROOT / "pages" / "02_Risk_Assessment.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
     at.selectbox[0].set_value("Nowshera").run()
@@ -46,7 +44,6 @@ def test_risk_assessment_district_selection_updates_community_options():
 
 
 def test_risk_assessment_community_selection_updates_screening_result():
-    """The selected community's score and classification must be displayed."""
     page = ROOT / "pages" / "02_Risk_Assessment.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
     at.selectbox[0].set_value("Nowshera").run()
@@ -58,7 +55,6 @@ def test_risk_assessment_community_selection_updates_screening_result():
 
 
 def test_data_explorer_district_filter_reduces_records():
-    """District selection must limit the displayed dataset."""
     page = ROOT / "pages" / "04_Data_Explorer.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
     at.selectbox[0].set_value("Nowshera").run()
@@ -67,7 +63,6 @@ def test_data_explorer_district_filter_reduces_records():
 
 
 def test_data_explorer_search_is_case_insensitive_and_filters_records():
-    """Searching by community name should return matching records only."""
     page = ROOT / "pages" / "04_Data_Explorer.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
     at.text_input[0].set_value("community c").run()
@@ -78,7 +73,6 @@ def test_data_explorer_search_is_case_insensitive_and_filters_records():
 
 
 def test_data_explorer_combines_district_and_search_filters():
-    """District and text filters should work together."""
     page = ROOT / "pages" / "04_Data_Explorer.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
     at.selectbox[0].set_value("Nowshera").run()
@@ -90,11 +84,11 @@ def test_data_explorer_combines_district_and_search_filters():
 
 
 def test_ai_advisor_displays_mocked_groq_response(monkeypatch):
-    """The AI page should display a successful response from its service layer."""
     def fake_response(prompt, context="", model=None):
         assert "exactly five practical flood-preparedness" in prompt
         assert "simulated demonstration data" in context
-        assert "Prototype category thresholds" in context
+        assert "No live rainfall" in context
+        assert "target-setting approach" in prompt
         return "Mock resilience analysis for integration testing."
 
     monkeypatch.setattr(groq_client, "ask_floodresilience_ai", fake_response)
@@ -102,7 +96,6 @@ def test_ai_advisor_displays_mocked_groq_response(monkeypatch):
     at = AppTest.from_file(str(page), default_timeout=20).run()
     assert any("not percentages" in item.value for item in at.info)
     at.button[0].click().run()
-
     assert not at.exception
     assert any(
         "Mock resilience analysis for integration testing." in element.value
@@ -111,7 +104,6 @@ def test_ai_advisor_displays_mocked_groq_response(monkeypatch):
 
 
 def test_ai_advisor_shows_clear_error_when_groq_service_fails(monkeypatch):
-    """A Groq failure should be shown to the user without crashing the page."""
     def fake_failure(prompt, context="", model=None):
         raise RuntimeError("Test service unavailable")
 
@@ -119,7 +111,6 @@ def test_ai_advisor_shows_clear_error_when_groq_service_fails(monkeypatch):
     page = ROOT / "pages" / "03_AI_Resilience_Advisor.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
     at.button[0].click().run()
-
     assert not at.exception
     assert any("AI service unavailable" in element.value for element in at.error)
 
@@ -127,10 +118,16 @@ def test_ai_advisor_shows_clear_error_when_groq_service_fails(monkeypatch):
 def test_ai_master_instruction_contains_evidence_and_probability_safeguards():
     from ai.master_system_instruction import MASTER_SYSTEM_INSTRUCTION
 
-    assert "not a disaster probability" in MASTER_SYSTEM_INSTRUCTION
+    assert "probability of flooding" in MASTER_SYSTEM_INSTRUCTION
     assert "Never fabricate citations" in MASTER_SYSTEM_INSTRUCTION
     assert "exactly the requested number" in MASTER_SYSTEM_INSTRUCTION
     assert "potential responsible stakeholder roles" in MASTER_SYSTEM_INSTRUCTION
+    assert "downstream communities" in MASTER_SYSTEM_INSTRUCTION
+    assert "baseline" in MASTER_SYSTEM_INSTRUCTION
+    assert "live" in MASTER_SYSTEM_INSTRUCTION
+    assert "MASTER_INSTRUCTION_VERSION = \"2.2\"" in (
+        ROOT / "ai" / "master_system_instruction.py"
+    ).read_text(encoding="utf-8")
 
 
 def test_groq_client_rejects_blank_prompt_before_api_call(monkeypatch):
