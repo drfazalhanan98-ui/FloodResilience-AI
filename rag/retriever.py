@@ -1,0 +1,40 @@
+"""Document indexing and evidence retrieval orchestration."""
+from collections.abc import Sequence
+import numpy as np
+from rag.chunking import chunk_document
+from rag.schemas import Document, RetrievedChunk, TextChunk
+from rag.vector_store import NumpyVectorStore
+
+class RAGRetriever:
+    def __init__(self, embedder):
+        if not hasattr(embedder, "embed"):
+            raise TypeError("embedder must provide an embed(texts) method.")
+        self.embedder = embedder
+        self.store = NumpyVectorStore()
+        self._indexed_document_ids: set[str] = set()
+
+    @property
+    def indexed_chunk_count(self) -> int:
+        return self.store.size
+
+    def index_documents(self, documents: Sequence[Document], *, chunk_size: int = 900, overlap: int = 120) -> int:
+        new_docs = [doc for doc in documents if doc.document_id not in self._indexed_document_ids]
+        chunks: list[TextChunk] = []
+        for document in new_docs:
+            chunks.extend(chunk_document(document, chunk_size, overlap))
+        if not chunks:
+            return 0
+        vectors = np.asarray(self.embedder.embed([chunk.text for chunk in chunks]), dtype=np.float32)
+        self.store.add(chunks, vectors)
+        self._indexed_document_ids.update(doc.document_id for doc in new_docs)
+        return len(chunks)
+
+    def retrieve(self, query: str, *, top_k: int = 5) -> list[RetrievedChunk]:
+        if not query or not query.strip():
+            raise ValueError("Enter a non-empty retrieval query.")
+        if self.store.size == 0:
+            return []
+        vectors = np.asarray(self.embedder.embed([query.strip()]), dtype=np.float32)
+        if vectors.ndim != 2 or vectors.shape[0] != 1:
+            raise ValueError("Embedder must return one 2D vector for the query.")
+        return self.store.search(vectors[0], top_k=top_k)
