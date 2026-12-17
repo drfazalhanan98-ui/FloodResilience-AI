@@ -222,3 +222,65 @@ def test_screening_score_phrase_requires_explicit_score_label():
         "Screening score 72/100.",
         "",
     ) == ["Screening score 72"]
+
+
+def test_safety_validator_rejects_community_warning_protocols_and_drills():
+    text = (
+        "Develop an information-sharing protocol for community leaders. "
+        "Conduct periodic information-sharing drills and maintain trusted contacts "
+        "to relay official warnings."
+    )
+    violations = groq_client.find_safety_violations(text, "")
+    assert "information-sharing protocol or arrangement" in violations
+    assert "information-sharing or warning drill" in violations
+    assert "trusted-contact warning relay" in violations
+
+
+def test_safety_validator_rejects_unsupported_percentage_targets():
+    text = "Set a target of a 10% increase per year after baseline collection."
+    assert groq_client.find_safety_violations(text, "") == [
+        "unsupported percentage claim 10%"
+    ]
+
+
+def test_safety_validator_accepts_percentage_supplied_in_context():
+    text = "The supplied dataset reports a 10% change."
+    assert groq_client.find_safety_violations(
+        text, "Verified source reports 10% change."
+    ) == []
+
+
+def test_safety_violations_trigger_repair_and_fail_closed_if_repeated(monkeypatch):
+    monkeypatch.setattr(groq_client, "get_groq_api_key", lambda: "test-key")
+    unsafe = "\\n".join(
+        f"### Intervention {i}: Plan {i}\\n"
+        "Create an information-sharing protocol and conduct information-sharing drills. "
+        "Set a target of 10% improvement per year."
+        for i in range(1, 6)
+    )
+
+    class FakeCompletions:
+        calls = 0
+
+        @classmethod
+        def create(cls, **kwargs):
+            cls.calls += 1
+            if cls.calls == 2:
+                prompt = kwargs["messages"][1]["content"]
+                assert "FACTUAL-INTEGRITY CORRECTION" in prompt
+                assert "Remove these prohibited or unsupported claims" in prompt
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content=unsafe))]
+            )
+
+    class FakeGroq:
+        def __init__(self, **_kwargs):
+            self.chat = SimpleNamespace(completions=FakeCompletions())
+
+    monkeypatch.setattr(groq_client, "Groq", FakeGroq)
+    with pytest.raises(RuntimeError, match="No unverified advisory was displayed"):
+        groq_client.ask_floodresilience_ai(
+            "Prepare exactly five flood-resilience interventions.",
+            context="No percentage targets or community warning arrangements are verified.",
+        )
+    assert FakeCompletions.calls == 2
