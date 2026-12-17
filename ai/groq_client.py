@@ -104,8 +104,8 @@ CONDITIONAL_VERIFICATION_PATTERN = re.compile(
 
 UNSUPPORTED_PERCENTAGE_PATTERN = re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*%")
 UNSUPPORTED_DURATION_PATTERN = re.compile(
-    r"(?<![\\w.])\\d+\\s*(?:[-–—]|to)\\s*\\d+\\s*(?:days?|weeks?|months?)\\b"
-    r"|(?<![\\w.])\\d+\\s*(?:days?|weeks?|months?)\\b",
+    r"(?<![\w.])\d+\s*(?:[-–—]|to)\s*\d+\s*(?:days?|weeks?|months?)\b"
+    r"|(?<![\w.])\d+\s*(?:days?|weeks?|months?)\b",
     re.IGNORECASE,
 )
 NUMERIC_TARGET_PATTERNS = [
@@ -216,11 +216,11 @@ def find_safety_violations(content: str, context: str) -> list[str]:
             violations.append(f"unverified local resource reference: {match.group(0)}")
 
     # Scores from synthetic/demo records must be labelled as simulated in the same sentence.
-    context_is_simulated = bool(re.search(r"\\b(?:simulated|synthetic|demonstration|demo)\\b", source, re.IGNORECASE))
+    context_is_simulated = bool(re.search(r"\b(?:simulated|synthetic|demonstration|demo)\b", source, re.IGNORECASE))
     if context_is_simulated:
         for match in SCORE_CLAIMS.finditer(text):
             sentence, _ = _sentence_for_match(text, match.start(), match.end())
-            if not re.search(r"\\b(?:simulated|synthetic|demonstration|demo|prototype)\\b", sentence, re.IGNORECASE):
+            if not re.search(r"\b(?:simulated|synthetic|demonstration|demo|prototype)\b", sentence, re.IGNORECASE):
                 label = match.group(1) or match.group(3) or match.group(5)
                 violations.append(f"simulated score lacks same-sentence qualification: {label}")
 
