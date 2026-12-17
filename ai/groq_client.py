@@ -185,10 +185,12 @@ def _is_explicit_prohibition(sentence: str, match_start: int) -> bool:
     # "Contact lists must not be created" or "Contact lists are not permitted."
     suffix = sentence[match_start:]
     return bool(re.search(
-        r"\b(?:is|are|was|were)\s+not\s+(?:recommended|permitted|allowed|appropriate)\b"
+        r"\b(?:is|are|was|were)\s+not\s+(?:recommended|permitted|allowed|appropriate|"
+        r"provided|available|supplied|collected|maintained|used|included)\b"
+        r"|\b(?:is|are|was|were)\s+outside\s+(?:the\s+)?scope\b"
         r"|\b(?:must\s+not|should\s+not|cannot|may\s+not)\b"
-        r"[^.!?\n]{0,100}\b(?:create|maintain|use|compile|publish|share|distribute)\w*\b"
-        r"|\bnot\s+(?:recommended|permitted|allowed)\b",
+        r"[^.!?\n]{0,100}\b(?:create|maintain|use|compile|publish|share|distribute|recommend)\w*\b"
+        r"|\bnot\s+(?:recommended|permitted|allowed|provided|available|supplied)\b",
         suffix,
         flags=re.IGNORECASE,
     ))
