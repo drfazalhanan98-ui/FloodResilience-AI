@@ -413,8 +413,8 @@ def test_correction_prompt_removes_unverified_assets_and_recurring_schedules(mon
         "A community center and open field can host activities. "
         "Review progress weekly, quarterly and annually."
     )
-    safe = "\\n".join(
-        f"### Intervention {i}: Plan {i}\\n"
+    safe = "\n".join(
+        f"### Intervention {i}: Plan {i}\n"
         "Objective: strengthen general preparedness knowledge. "
         "Baseline: to be established through documented assessment. "
         "Target: to be set after baseline measurement and consultation. "
