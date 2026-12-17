@@ -86,9 +86,9 @@ PROHIBITED_OPERATIONAL_PATTERNS = [
 ]
 
 UNVERIFIED_LOCAL_RESOURCE_PATTERN = re.compile(
-    r"\b(?:local\s+)?(?:schools?|markets?|mosques?|health\s+(?:facilit(?:y|ies)|posts?)|"
-    r"community\s+cent(?:er|re)s?|NGOs?|volunteer\s+groups?|mobile\s+networks?|"
-    r"community\s+notice\s+boards?|WhatsApp\s+groups?)\b",
+    r"\b(?:local\s+)?(?:schools|markets?|mosques?|health\s+(?:facilit(?:y|ies)|posts?)|"
+    r"community\s+cent(?:er|re)s?|mobile\s+networks?|community\s+notice\s+boards?|"
+    r"WhatsApp\s+groups?)\b|\blocal\s+(?:NGOs?|volunteer\s+groups?)\b",
     re.IGNORECASE,
 )
 CONDITIONAL_VERIFICATION_PATTERN = re.compile(
