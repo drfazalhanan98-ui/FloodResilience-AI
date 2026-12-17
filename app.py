@@ -105,13 +105,13 @@ elif section == "AI Resilience Advisor":
     selected = st.selectbox("Choose a community for analysis", view["community"].tolist(), key="ai_community")
     record = view.loc[view["community"] == selected].iloc[0]
     context = (
-        f"Community: {record['community']}\\nDistrict: {record['district']}\\n"
-        f"Data status: {record['data_status']}\\n"
-        f"Preliminary screening score: {record['screening_score']}\\n"
-        f"Classification: {record['classification']}\\n"
-        f"Flood exposure assessment score: {record['flood_exposure']}\\n"
-        f"Social vulnerability assessment score: {record['social_vulnerability']}\\n"
-        f"Essential-service need assessment score: {record['essential_services_need']}\\n"
+        f"Community: {record['community']}\nDistrict: {record['district']}\n"
+        f"Data status: {record['data_status']}\n"
+        f"Preliminary screening score: {record['screening_score']}\n"
+        f"Classification: {record['classification']}\n"
+        f"Flood exposure assessment score: {record['flood_exposure']}\n"
+        f"Social vulnerability assessment score: {record['social_vulnerability']}\n"
+        f"Essential-service need assessment score: {record['essential_services_need']}\n"
         "All supplied community records are simulated demonstration data."
     )
     task = st.text_area("What would you like the AI to examine?", value="Interpret this preliminary screening profile. Identify the main assessment dimensions, explain limitations, and suggest practical resilience-planning priorities.", height=130)
