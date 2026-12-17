@@ -221,4 +221,4 @@ def test_screening_score_phrase_requires_explicit_score_label():
     assert groq_client.find_unsupported_score_claims(
         "Screening score 72/100.",
         "",
-    ) == ["screening score 72"]
+    ) == ["Screening score 72"]
