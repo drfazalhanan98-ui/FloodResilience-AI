@@ -91,12 +91,12 @@ PROHIBITED_OPERATIONAL_PATTERNS = [
 
 UNVERIFIED_LOCAL_RESOURCE_PATTERN = re.compile(
     r"\b(?:local\s+)?(?:schools|markets?|mosques?|health\s+(?:facilit(?:y|ies)|posts?)|"
-    r"community\s+cent(?:er|re)s?|mobile\s+networks?|community\s+notice\s+boards?|"
+    r"community\s+cent(?:er|re)s?|community\s+(?:gathering\s+spaces?|halls?)|open\s+fields?|mobile\s+networks?|community\s+notice\s+boards?|"
     r"WhatsApp\s+groups?)\b|\blocal\s+(?:NGOs?|volunteer\s+groups?)\b",
     re.IGNORECASE,
 )
 CONDITIONAL_VERIFICATION_PATTERN = re.compile(
-    r"\b(?:if\s+(?:present|available|verified|confirmed|authorized)|where\s+.{0,35}\bexists?|"
+    r"\b(?:if\s+(?:any|present|available|verified|confirmed|authorized)|to\s+be\s+(?:locally\s+)?verified|where\s+.{0,35}\bexists?|"
     r"subject\s+to\s+(?:local\s+)?verification|after\s+(?:local\s+)?verification|"
     r"only\s+if\s+(?:verified|confirmed|available|authorized)|availability\s+must\s+be\s+verified)\b",
     re.IGNORECASE,
