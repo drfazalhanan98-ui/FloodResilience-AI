@@ -1,41 +1,31 @@
-# FloodResilience AI v2.0 — Project Status
+# Project Status — FloodResilience AI v2.0
 
-## Current baseline
+## Current milestone: Modular application foundation
 
-The repository now contains the initial runnable application foundation and its core governance documentation.
+**Completed**
+- Central configuration, validated sample-data loader and deterministic prototype risk engine.
+- Groq API client and master AI governance instruction.
+- Executive dashboard refactored to use shared cached data preparation.
+- Shared presentation helpers in `components/common.py`.
+- Shared data service in `core/data_service.py`.
+- Streamlit pages for Geographic Intelligence, Risk Assessment, AI Resilience Advisor, Data Explorer and Methodology.
+- Clear simulated-data notices and safeguards against implying verified province-wide coverage.
+- Geographic page explicitly withholds maps until authoritative boundaries and verified coordinates are integrated.
+- Technical documentation covering architecture, risk methodology, data dictionary, AI governance and testing plan.
 
-### Application foundation
-- Streamlit entry point and centralized configuration.
-- Community sample-data loader and validation.
-- Deterministic prototype flood-screening engine.
-- Centralized Groq API client and master AI instruction.
-- Simulated sample community dataset.
-- Initial unit tests and GitHub Actions workflow.
-- Streamlit theme configuration.
+## Current limitations
+- Current dataset contains six simulated community records from three districts only.
+- No authoritative GIS boundary/coordinate dataset is integrated.
+- No live hazard feeds, forecasting, official warnings, emergency dispatch or operational response workflows.
+- No validated field risk index; prototype weights and thresholds remain provisional.
+- No production database, authentication, role-based access or audit trail.
 
-### Governance and technical documentation
-- System architecture.
-- Master data dictionary and data standards.
-- Risk assessment and analytical methodology.
-- AI governance and responsible use.
-- Testing, security, and deployment plan.
+## Next engineering priorities
+1. Verify the modular app through GitHub Actions and resolve any failing tests.
+2. Add integration tests for the shared data service and Streamlit page imports.
+3. Add reliable geographic boundary ingestion after selecting an authoritative source.
+4. Add documented real-data ingestion and provenance/verification controls.
+5. Build reporting and scenario-planning modules only after data and methodology controls are established.
 
-## Current demonstration scope
-
-The initial sample contains six simulated community records from three districts. These are illustrative records only. They do not establish verified district-wide coverage or represent official disaster statistics.
-
-The prototype screening formula and thresholds are provisional. The model is not a validated risk index, disaster probability, forecast, official warning, or operational response system.
-
-## Verification status
-
-GitHub Actions has been configured to run the automated test suite. The workflow result must be checked in the repository Actions tab before treating the current baseline as fully tested.
-
-## Next development stages
-
-1. Expand the application into modular pages and reusable UI components.
-2. Implement a formal data-source registry and standardized assessment records.
-3. Add geographic intelligence using documented administrative boundary datasets.
-4. Add transparent district-level summaries with explicit coverage and weighting.
-5. Add structured AI outputs and task-specific resilience-planning workflows.
-6. Add report generation, exports, and auditability.
-7. Complete deployment smoke tests and user acceptance testing.
+## Release discipline
+Do not describe planned capabilities as operational. All simulated values must remain labelled. AI output is advisory and subject to human review.
