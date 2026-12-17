@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "benchmark_id": "flood-resilience-demo",
+  "benchmark_version": "1.0.0",
+  "title": "Flood resilience synthetic retrieval fixture",
+  "description": "Synthetic labels for deterministic software tests only; not expert-reviewed or suitable for real-world retrieval-quality claims.",
+  "labeling_status": "synthetic_test_fixture",
+  "queries": [
+    {
+      "query_id": "Q-001",
+      "query": "flood preparedness guidance",
+      "relevant_document_ids": [
+        "demo-flood-plan"
+      ]
+    },
+    {
+      "query_id": "Q-002",
+      "query": "community health support",
+      "relevance_grades": {
+        "demo-health-plan": 2,
+        "demo-clinic-guide": 1
+      }
+    }
+  ]
+}
