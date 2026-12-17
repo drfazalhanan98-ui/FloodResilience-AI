@@ -22,8 +22,6 @@ def has_five_intervention_sections(content: str) -> bool:
 
 # Match explicit component-score syntax only. Avoid treating arbitrary numbers later
 # in a sentence about a component as though they were that component's score.
-# Match explicit component-score syntax only. Avoid treating arbitrary numbers later
-# in a sentence about a component as though they were that component's score.
 SCORE_CLAIMS = re.compile(
     r"\b(flood\s+exposure|social\s+vulnerability|essential[- ]services?\s+need)"
     r"\s+(?:component\s+)?score\s*(?:is\s*)?(?:[:=]|of)?\s*\(?(\d{1,3})(?:\s*/\s*100)?\b"
