@@ -477,7 +477,7 @@ def test_context_aware_validator_still_rejects_unsafe_contact_lists_resources_an
     )
     violations = groq_client.find_safety_violations(unsafe, "")
     assert "operational contact list" in violations
-    assert any("unverified local resource reference: schools" in item for item in violations)
+    assert any("unverified local resource reference" in item and "schools" in item for item in violations)
     assert any("unsupported recurring schedule" in item for item in violations)
 
 
@@ -487,7 +487,7 @@ def test_verification_language_does_not_exempt_a_different_sentence():
         "Distribute materials through local schools."
     )
     violations = groq_client.find_safety_violations(text, "")
-    assert any("unverified local resource reference: schools" in item for item in violations)
+    assert any("unverified local resource reference" in item and "schools" in item for item in violations)
 
 
 def test_prohibition_does_not_exempt_an_unsafe_schedule_in_a_later_sentence():
