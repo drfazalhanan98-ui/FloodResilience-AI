@@ -47,6 +47,19 @@ Inputs are prototype assessment scores on a 0–100 scale. Weights and threshold
 
 FloodResilience AI is a decision-support prototype. AI-generated recommendations require human review. It does not issue official warnings, evacuation orders or emergency dispatch instructions.
 
+## Application modules
+
+The Streamlit interface now uses a modular page structure:
+
+- **Executive Dashboard** — sample KPIs and screening overview.
+- **Geographic Intelligence** — current administrative sample coverage; GIS mapping is intentionally unavailable until verified boundaries and coordinates are integrated.
+- **Risk Assessment** — district/community filters and indicator profiles.
+- **AI Resilience Advisor** — Groq-powered advisory interpretation of the selected sample profile.
+- **Data Explorer** — filtered inspection of the loaded demonstration dataset.
+- **Methodology** — prototype formula, thresholds, safeguards and validation requirements.
+
+Shared data preparation is implemented in `core/data_service.py`; reusable page presentation helpers are in `components/common.py`. Streamlit automatically discovers the pages in the `pages/` directory.
+
 ## Project status
 
-Initial v2.0 application foundation. Additional geographic, assessment, reporting, validation and administrative capabilities are under development.
+The v2.0 foundation now has a modular multi-page interface. The dataset remains a small simulated sample. Verified GIS, real-world data integrations, operational early warning, response workflows, recovery planning, reporting exports and institutional user management are not yet implemented.
