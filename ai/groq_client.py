@@ -342,10 +342,10 @@ def ask_floodresilience_ai(
                 "Include exactly five separate Markdown headings, in this order: "
                 "'### Intervention 1: [title]' through '### Intervention 5: [title]'. "
                 "Under every heading provide objective/rationale, priority groups/assets, "
-                "steps, potential stakeholder roles, clearly labelled planning timeframe, "
+                "steps, potential stakeholder roles (subject to local confirmation), "
                 "resources/data needed, monitoring indicator with baseline status and "
-                "target-setting method, measurement method, and safeguards. Do not invent a "
-                "review frequency; state that cadence requires local determination if not supplied."
+                "target-setting method, measurement method, and safeguards. Do not include a "
+                "planning timeframe unless it is explicitly supported by the selected community context or a verified source."
             )
         repair_content = (
             application_context
@@ -362,7 +362,7 @@ def ask_floodresilience_ai(
             "Do not design evacuation routes, independent alert systems, volunteer response "
             "teams, warning protocols, information-sharing protocols, notification trees, "
             "trusted-contact warning relays, warning/notification drills, or operational procedures. "
-            Do not use unsupported numeric targets, counts, ratios, recurring schedules, implementation durations, date ranges, deadlines, or planning timeframes. 
+            "Do not use unsupported numeric targets, counts, ratios, recurring schedules, implementation durations, date ranges, deadlines, or planning timeframes. "
             "Do not include any recurring frequency or calendar cadence in the rewritten answer, "
             "even as a hypothetical example or warning. Use this exact wording when cadence "
             "is not supplied: \"Review cadence: to be determined after baseline assessment "
