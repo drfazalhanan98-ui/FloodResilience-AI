@@ -105,7 +105,7 @@ NUMERIC_TARGET_PATTERNS = [
         r"decrease|improvement|growth|reach|achieve|complete)\b[^.!?\n]{0,100}"
         r"(?<![\w.])\d+(?:\.\d+)?(?:\s*%|\s+(?:households?|famil(?:y|ies)|participants?|"
         r"people|members?|forums?|meetings?|workshops?|updates?|visits?|volunteers?|"
-        r"facilities|schools?|train(?:ed|ees)?))",
+        r"facilities|schools|train(?:ed|ees)?))",
         re.IGNORECASE,
     )),
     ("unsupported numeric count", re.compile(
@@ -159,8 +159,8 @@ def find_safety_violations(content: str, context: str) -> list[str]:
             if position >= 0
         ]
         sentence_end = min(sentence_end_candidates) if sentence_end_candidates else len(text)
-        sentence = text[sentence_start:sentence_end]
-        if not CONDITIONAL_VERIFICATION_PATTERN.search(sentence):
+        nearby_text = text[max(sentence_start, match.start() - 20):min(sentence_end, match.end() + 20)]
+        if not CONDITIONAL_VERIFICATION_PATTERN.search(nearby_text):
             violations.append(f"unverified local resource reference: {match.group(0)}")
 
     compact_source = _compact(source)
