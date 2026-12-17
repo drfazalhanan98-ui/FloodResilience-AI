@@ -125,7 +125,7 @@ def test_ai_master_instruction_contains_evidence_and_probability_safeguards():
     assert "downstream communities" in MASTER_SYSTEM_INSTRUCTION
     assert "baseline" in MASTER_SYSTEM_INSTRUCTION
     assert "live" in MASTER_SYSTEM_INSTRUCTION
-    assert "MASTER_INSTRUCTION_VERSION = \"2.3\"" in (
+    assert "MASTER_INSTRUCTION_VERSION = \"2.4\"" in (
         ROOT / "ai" / "master_system_instruction.py"
     ).read_text(encoding="utf-8")
 
