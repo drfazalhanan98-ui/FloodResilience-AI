@@ -693,3 +693,19 @@ def test_correction_prompt_prohibits_emergency_contact_details_and_vague_cadence
     )
     assert groq_client.has_five_intervention_sections(result)
     assert FakeCompletions.calls == 2
+
+
+def test_validator_accepts_explicit_non_operational_rescue_and_contact_statements():
+    safe = (
+        "Do not recommend rescue operations or safe evacuation planning. "
+        "Emergency contact information is not provided by this prototype."
+    )
+    assert groq_client.find_safety_violations(safe, "") == []
+
+    unsafe = (
+        "Organize rescue operations and safe evacuation planning. "
+        "Include emergency contact information in preparedness kits."
+    )
+    violations = groq_client.find_safety_violations(unsafe, "")
+    assert any("rescue or evacuation" in item for item in violations)
+    assert "emergency contact information" in violations
