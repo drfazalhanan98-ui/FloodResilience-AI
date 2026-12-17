@@ -277,7 +277,8 @@ def ask_floodresilience_ai(
                 "Under every heading provide objective/rationale, priority groups/assets, "
                 "steps, potential stakeholder roles, clearly labelled planning timeframe, "
                 "resources/data needed, monitoring indicator with baseline status and "
-                "target-setting method, measurement method/frequency, and safeguards."
+                "target-setting method, measurement method, and safeguards. Do not invent a "
+                "review frequency; state that cadence requires local determination if not supplied."
             )
         repair_content = (
             application_context
@@ -286,14 +287,17 @@ def ask_floodresilience_ai(
             + " ".join(repair_reasons)
             + " Do not invent values to fill missing data. Treat all unconfirmed local "
             "facilities, organizations, communication channels, routes, shelters, and "
-            "resources as unknown; use conditional examples marked for field verification. "
+            "resources as unknown. Do not name specific facility types or local assets "
+            "unless their existence is explicitly confirmed in the selected community context. "
             "Do not design evacuation routes, independent alert systems, volunteer response "
             "teams, warning protocols, information-sharing protocols, notification trees, "
             "trusted-contact warning relays, warning/notification drills, or operational procedures. "
             "Do not use unsupported numeric targets, counts, ratios, or recurring schedules. "
-            "Do not recommend rescue, evacuation planning, emergency communication, contact lists, "
-            "or community emergency-response training. Mention local facilities or resources only "
-            "as conditional examples explicitly requiring verification. Do not claim scores or "
+            "Do not invent weekly, monthly, quarterly, semi-annual, or annual monitoring cadence; "
+            "if none is supplied, state that the cadence must be determined after baseline assessment "
+            "and local consultation. Do not recommend rescue, evacuation planning, emergency communication, contact lists, "
+            "or community emergency-response training. Do not name local facilities or assets "
+            "unless explicitly confirmed in the selected community context. Do not claim scores or "
             "categories were reproduced unless actual supplied values are displayed. "
             "Preserve all other evidence, engineering, "
             "and safety rules."
