@@ -30,4 +30,10 @@ def validate_community_data(data: pd.DataFrame) -> None:
 def load_community_data(path: str) -> pd.DataFrame:
     data = pd.read_csv(path)
     validate_community_data(data)
+    numeric_columns = [
+        "households", "population", "flood_exposure",
+        "social_vulnerability", "essential_services_need",
+    ]
+    for column in numeric_columns:
+        data[column] = pd.to_numeric(data[column], errors="raise")
     return data
