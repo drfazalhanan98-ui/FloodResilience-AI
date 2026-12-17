@@ -1,4 +1,4 @@
-"""Streamlit integration smoke tests for the dashboard and page modules."""
+"""Streamlit integration tests for rendering and user-facing interactions."""
 from pathlib import Path
 
 import pytest
@@ -20,7 +20,6 @@ APP_FILES = [
 def test_streamlit_app_and_each_page_render_without_exceptions(app_file):
     """Run each Streamlit entry point and catch import/render-time failures."""
     at = AppTest.from_file(str(app_file), default_timeout=20).run()
-
     assert not at.exception, (
         f"{app_file.name} raised an exception: "
         + "; ".join(str(error.message) for error in at.exception)
@@ -28,21 +27,71 @@ def test_streamlit_app_and_each_page_render_without_exceptions(app_file):
 
 
 def test_risk_assessment_page_exposes_district_and_community_selectors():
-    """Verify the risk page renders its key interactive controls."""
     page = ROOT / "pages" / "02_Risk_Assessment.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
-
     assert not at.exception
-    assert len(at.selectbox) >= 2
     assert at.selectbox[0].label == "District"
     assert at.selectbox[1].label == "Community"
 
 
-def test_data_explorer_page_exposes_filter_and_search_controls():
-    """Verify the data explorer's core filtering controls are available."""
+def test_risk_assessment_district_selection_updates_community_options():
+    """Selecting a district must restrict the available communities."""
+    page = ROOT / "pages" / "02_Risk_Assessment.py"
+    at = AppTest.from_file(str(page), default_timeout=20).run()
+
+    at.selectbox[0].set_value("Nowshera").run()
+
+    assert not at.exception
+    assert at.selectbox[1].options == ["Community C", "Community D"]
+
+
+def test_risk_assessment_community_selection_updates_screening_result():
+    """The selected community's score and classification must be displayed."""
+    page = ROOT / "pages" / "02_Risk_Assessment.py"
+    at = AppTest.from_file(str(page), default_timeout=20).run()
+
+    at.selectbox[0].set_value("Nowshera").run()
+    at.selectbox[1].set_value("Community C").run()
+
+    assert not at.exception
+    metric_values = [metric.value for metric in at.metric]
+    assert "84.0/100" in metric_values
+    assert "Very High" in metric_values
+
+
+def test_data_explorer_district_filter_reduces_records():
+    """District selection must limit the displayed dataset."""
     page = ROOT / "pages" / "04_Data_Explorer.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
 
+    at.selectbox[0].set_value("Nowshera").run()
+
     assert not at.exception
-    assert any(widget.label == "Filter by district" for widget in at.selectbox)
-    assert any(widget.label == "Search community" for widget in at.text_input)
+    assert at.metric[0].value == "2"
+
+
+def test_data_explorer_search_is_case_insensitive_and_filters_records():
+    """Searching by community name should return matching records only."""
+    page = ROOT / "pages" / "04_Data_Explorer.py"
+    at = AppTest.from_file(str(page), default_timeout=20).run()
+
+    at.text_input[0].set_value("community c").run()
+
+    assert not at.exception
+    assert at.metric[0].value == "1"
+    displayed = at.dataframe[0].value
+    assert displayed["community"].tolist() == ["Community C"]
+
+
+def test_data_explorer_combines_district_and_search_filters():
+    """District and text filters should work together."""
+    page = ROOT / "pages" / "04_Data_Explorer.py"
+    at = AppTest.from_file(str(page), default_timeout=20).run()
+
+    at.selectbox[0].set_value("Nowshera").run()
+    at.text_input[0].set_value("Community D").run()
+
+    assert not at.exception
+    assert at.metric[0].value == "1"
+    displayed = at.dataframe[0].value
+    assert displayed["community"].tolist() == ["Community D"]
