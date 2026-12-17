@@ -238,9 +238,9 @@ def test_safety_validator_rejects_community_warning_protocols_and_drills():
 
 def test_safety_validator_rejects_unsupported_percentage_targets():
     text = "Set a target of a 10% increase per year after baseline collection."
-    assert groq_client.find_safety_violations(text, "") == [
-        "unsupported percentage claim 10%"
-    ]
+    violations = groq_client.find_safety_violations(text, "")
+    assert any("unsupported percentage claim" in item for item in violations)
+    assert any("numeric target" in item for item in violations)
 
 
 def test_safety_validator_accepts_percentage_supplied_in_context():
