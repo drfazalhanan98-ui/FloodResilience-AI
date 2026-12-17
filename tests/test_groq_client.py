@@ -555,3 +555,58 @@ def test_stakeholder_roles_require_local_confirmation():
     instruction = MASTER_SYSTEM_INSTRUCTION.lower()
     assert "existence, willingness, authority, and capacity are confirmed" in instruction
     assert "do not imply that local leaders, volunteers, teachers" in instruction
+
+
+def test_explicit_contact_list_prohibitions_are_not_flagged_but_recommendations_are():
+    prohibited = [
+        "Do not create or maintain operational contact lists.",
+        "No operational contact lists should be maintained.",
+        "Operational contact lists must not be created or maintained.",
+        "Contact lists are not permitted.",
+    ]
+    for sentence in prohibited:
+        assert "operational contact list" not in groq_client.find_safety_violations(sentence, "")
+
+    unsafe = "Maintain operational contact lists for residents."
+    assert "operational contact list" in groq_client.find_safety_violations(unsafe, "")
+
+
+def test_correction_prompt_requires_same_sentence_simulated_score_qualification(monkeypatch):
+    monkeypatch.setattr(groq_client, "get_groq_api_key", lambda: "test-key")
+    safe = "\\n".join(
+        f"### Intervention {i}: Plan {i}\\n"
+        "Objective: strengthen general preparedness knowledge. "
+        "Baseline: to be established through documented assessment. "
+        "Target: to be set after baseline measurement and consultation. "
+        "Measurement method: a proposal requiring feasibility and local validation."
+        for i in range(1, 6)
+    )
+
+    class FakeCompletions:
+        calls = 0
+
+        @classmethod
+        def create(cls, **kwargs):
+            cls.calls += 1
+            if cls.calls == 1:
+                return SimpleNamespace(
+                    choices=[SimpleNamespace(message=SimpleNamespace(content="Maintain operational contact lists."))]
+                )
+            correction = kwargs["messages"][1]["content"]
+            assert "identify that score in the same sentence as a simulated prototype indicator" in correction
+            assert "mention them only as an explicit prohibition" in correction
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content=safe))]
+            )
+
+    class FakeGroq:
+        def __init__(self, **_kwargs):
+            self.chat = SimpleNamespace(completions=FakeCompletions())
+
+    monkeypatch.setattr(groq_client, "Groq", FakeGroq)
+    result = groq_client.ask_floodresilience_ai(
+        "Prepare exactly five flood-resilience interventions.",
+        context="Community A data are simulated demonstration data.",
+    )
+    assert groq_client.has_five_intervention_sections(result)
+    assert FakeCompletions.calls == 2
