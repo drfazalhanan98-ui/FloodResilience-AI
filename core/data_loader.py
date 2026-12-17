@@ -22,7 +22,8 @@ def validate_community_data(data: pd.DataFrame) -> None:
         if values.isna().any() or (values < 0).any():
             raise ValueError(f"{column} contains missing, non-numeric, or negative values.")
     for column in ("flood_exposure", "social_vulnerability", "essential_services_need"):
-        if not data[column].between(0, 100).all():
+        values = pd.to_numeric(data[column], errors="coerce")
+        if not values.between(0, 100).all():
             raise ValueError(f"{column} must contain assessment scores from 0 to 100.")
 
 
