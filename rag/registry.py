@@ -6,7 +6,10 @@ from pathlib import Path
 from typing import Any
 
 VERIFICATION_STATES = {"unverified", "reviewed", "verified", "restricted"}
-LICENSE_STATES = {"open_access", "public_domain", "permission_granted", "internal_only", "unknown"}
+LICENSE_STATES = {
+    "open_access", "public_domain", "permission_granted", "internal_only", "unknown"
+}
+PERMITTED_LICENSE_STATES = {"open_access", "public_domain", "permission_granted"}
 REQUIRED_FIELDS = {
     "document_id",
     "title",
@@ -47,7 +50,9 @@ def validate_registry(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
             raise ValueError(f"Document {document_id} has an empty title.")
 
         year = record["publication_year"]
-        if year is not None and (not isinstance(year, int) or year < 1800 or year > 2200):
+        if year is not None and (
+            not isinstance(year, int) or year < 1800 or year > 2200
+        ):
             raise ValueError(f"Document {document_id} has an invalid publication_year.")
 
         if record["verification_status"] not in VERIFICATION_STATES:
@@ -55,22 +60,30 @@ def validate_registry(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if record["license_status"] not in LICENSE_STATES:
             raise ValueError(f"Document {document_id} has an invalid license_status.")
 
-        for field in ("issuing_organization", "document_type", "geographic_relevance", "language"):
+        for field in (
+            "issuing_organization", "document_type",
+            "geographic_relevance", "language",
+        ):
             value = record[field]
             if value is not None and not isinstance(value, str):
                 raise ValueError(f"Document {document_id}: {field} must be a string or null.")
 
-        seen.add(document_id)
         validated.append(dict(record))
+        seen.add(document_id)
     return validated
 
 
 def is_retrieval_eligible(record: dict[str, Any]) -> bool:
-    """Only verified material with a known permitted-use basis is eligible."""
+    """Fail closed unless approval, permitted use, and audit evidence are present."""
     return (
         record.get("verification_status") == "verified"
-        and record.get("license_status")
-        in {"open_access", "public_domain", "permission_granted"}
+        and record.get("license_status") in PERMITTED_LICENSE_STATES
+        and isinstance(record.get("reviewer"), str)
+        and bool(record["reviewer"].strip())
+        and isinstance(record.get("review_date"), str)
+        and bool(record["review_date"].strip())
+        and isinstance(record.get("permission_evidence"), str)
+        and bool(record["permission_evidence"].strip())
     )
 
 
