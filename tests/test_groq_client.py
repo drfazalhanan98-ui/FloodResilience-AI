@@ -404,7 +404,7 @@ def test_monitoring_guidance_does_not_require_unsupported_recurring_frequency():
     from ai.master_system_instruction import MASTER_SYSTEM_INSTRUCTION
 
     assert "Do not prescribe a recurring review or measurement frequency" in MASTER_SYSTEM_INSTRUCTION
-    assert "Never invent weekly, monthly, quarterly, semi-annual, or annual schedules" in MASTER_SYSTEM_INSTRUCTION
+    assert "Never invent weekly, monthly, quarterly, semi-annual, annual, or other recurring schedules" in MASTER_SYSTEM_INSTRUCTION
 
 
 def test_correction_prompt_removes_unverified_assets_and_recurring_schedules(monkeypatch):
