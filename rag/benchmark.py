@@ -34,7 +34,7 @@ def validate_benchmark(benchmark: Mapping[str, Any]) -> dict[str, Any]:
     if not re.fullmatch(r"\d+\.\d+\.\d+", benchmark["benchmark_version"]):
         raise ValueError("benchmark_version must use MAJOR.MINOR.PATCH format.")
     status = benchmark["labeling_status"]
-    if status not in _ALLOWED_LABELING_STATUSES:
+    if not isinstance(status, str) or status not in _ALLOWED_LABELING_STATUSES:
         raise ValueError(f"labeling_status must be one of {sorted(_ALLOWED_LABELING_STATUSES)}.")
     if status == "human_reviewed":
         if not isinstance(benchmark.get("reviewer_role"), str) or not benchmark["reviewer_role"].strip():
@@ -59,6 +59,7 @@ def validate_benchmark(benchmark: Mapping[str, Any]) -> dict[str, Any]:
         query = item.get("query")
         if not isinstance(query_id, str) or not query_id.strip():
             raise ValueError(f"Query record {index} requires a non-empty query_id.")
+        query_id = query_id.strip()
         if query_id in seen_ids:
             raise ValueError(f"Duplicate query_id: {query_id}.")
         seen_ids.add(query_id)
