@@ -9,7 +9,7 @@ from config import DEFAULT_GROQ_MODEL, get_groq_api_key
 
 
 # Displayed in the Streamlit advisor so the deployed validator can be identified.
-VALIDATOR_BUILD_ID = "FR-VALIDATOR-2026-12-18-B"
+VALIDATOR_BUILD_ID = "FR-VALIDATOR-2026-12-18-C"
 
 
 INTERVENTION_HEADINGS = re.compile(
@@ -103,6 +103,11 @@ CONDITIONAL_VERIFICATION_PATTERN = re.compile(
 )
 
 UNSUPPORTED_PERCENTAGE_PATTERN = re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*%")
+UNSUPPORTED_DURATION_PATTERN = re.compile(
+    r"(?<![\\w.])\\d+\\s*(?:[-–—]|to)\\s*\\d+\\s*(?:days?|weeks?|months?)\\b"
+    r"|(?<![\\w.])\\d+\\s*(?:days?|weeks?|months?)\\b",
+    re.IGNORECASE,
+)
 NUMERIC_TARGET_PATTERNS = [
     ("numeric target or performance commitment", re.compile(
         r"\b(?:target|aim|goal|minimum|at\s+least|no\s+fewer\s+than|coverage|increase|"
@@ -210,6 +215,15 @@ def find_safety_violations(content: str, context: str) -> list[str]:
         if not _resource_is_qualified(sentence):
             violations.append(f"unverified local resource reference: {match.group(0)}")
 
+    # Scores from synthetic/demo records must be labelled as simulated in the same sentence.
+    context_is_simulated = bool(re.search(r"\\b(?:simulated|synthetic|demonstration|demo)\\b", source, re.IGNORECASE))
+    if context_is_simulated:
+        for match in SCORE_CLAIMS.finditer(text):
+            sentence, _ = _sentence_for_match(text, match.start(), match.end())
+            if not re.search(r"\\b(?:simulated|synthetic|demonstration|demo|prototype)\\b", sentence, re.IGNORECASE):
+                label = match.group(1) or match.group(3) or match.group(5)
+                violations.append(f"simulated score lacks same-sentence qualification: {label}")
+
     compact_source = _compact(source)
     numeric_patterns = [
         ("unsupported percentage claim", UNSUPPORTED_PERCENTAGE_PATTERN),
@@ -232,6 +246,11 @@ def find_safety_violations(content: str, context: str) -> list[str]:
             # unless they are framed as targets or performance commitments.
             if _compact(claim) not in compact_source:
                 violations.append(f"{label}: {claim}")
+
+    for match in UNSUPPORTED_DURATION_PATTERN.finditer(text):
+        duration = match.group(0).strip()
+        if _compact(duration) not in compact_source:
+            violations.append(f"unsupported implementation timeframe: {duration}")
 
     if UNSUPPORTED_EVIDENCE_CLAIM_PATTERN.search(text):
         has_displayed_evidence = (
@@ -316,7 +335,7 @@ def ask_floodresilience_ai(
                 "Remove these prohibited or unsupported claims entirely: "
                 + ", ".join(safety_violations) + ". Do not replace them with equivalent "
                 "community warning, notification, relay, contact-network, or drill arrangements. "
-                "Remove unsupported percentages; describe a non-numeric target-setting process instead."
+                "Remove unsupported percentages and all unsupported implementation durations, date ranges, deadlines, and planning timeframes; describe a non-numeric target-setting process instead."
             )
         if missing_interventions:
             repair_reasons.append(
@@ -343,7 +362,7 @@ def ask_floodresilience_ai(
             "Do not design evacuation routes, independent alert systems, volunteer response "
             "teams, warning protocols, information-sharing protocols, notification trees, "
             "trusted-contact warning relays, warning/notification drills, or operational procedures. "
-            "Do not use unsupported numeric targets, counts, ratios, or recurring schedules. "
+            Do not use unsupported numeric targets, counts, ratios, recurring schedules, implementation durations, date ranges, deadlines, or planning timeframes. 
             "Do not include any recurring frequency or calendar cadence in the rewritten answer, "
             "even as a hypothetical example or warning. Use this exact wording when cadence "
             "is not supplied: \"Review cadence: to be determined after baseline assessment "
