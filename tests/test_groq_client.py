@@ -183,8 +183,42 @@ def test_unsupported_component_score_fails_closed_after_correction(monkeypatch):
             self.chat = SimpleNamespace(completions=FakeCompletions())
 
     monkeypatch.setattr(groq_client, "Groq", FakeGroq)
-    with pytest.raises(RuntimeError, match="unsupported community score claims"):
+    with pytest.raises(RuntimeError, match="possible unsupported component-score claims"):
         groq_client.ask_floodresilience_ai(
             "Summarize Community A screening results.",
             context="Selected community: Community A; flood_exposure: 70",
         )
+
+
+
+def test_score_validator_ignores_unrelated_numbers_after_component_names():
+    text = (
+        "Flood exposure can affect households differently; assess the "
+        "community before setting a planning target of 2030. "
+        "Social vulnerability should be reviewed alongside service access."
+    )
+    assert groq_client.find_unsupported_score_claims(text, "") == []
+
+
+def test_score_validator_detects_explicit_unsupported_score_claims():
+    text = (
+        "Flood exposure score: 85/100. "
+        "Social vulnerability score is 80. "
+        "Essential-services need: 75/100."
+    )
+    assert groq_client.find_unsupported_score_claims(text, "") == [
+        "Flood exposure score 85",
+        "Social vulnerability score 80",
+        "Essential-services need score 75",
+    ]
+
+
+def test_screening_score_phrase_requires_explicit_score_label():
+    assert groq_client.find_unsupported_score_claims(
+        "The screening process should be completed before planning for 2030.",
+        "",
+    ) == []
+    assert groq_client.find_unsupported_score_claims(
+        "Screening score 72/100.",
+        "",
+    ) == ["Screening score 72"]
