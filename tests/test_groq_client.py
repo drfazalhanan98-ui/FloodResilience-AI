@@ -316,8 +316,10 @@ def test_validator_rejects_operational_rescue_evacuation_and_contact_items():
 def test_validator_flags_unverified_local_assets_but_allows_conditional_examples():
     unsafe = "Distribute materials through local markets, mosques and schools."
     safe = "Use local schools only if present and verified."
+    stakeholder_roles = "Potential roles include school teachers, health workers and NGOs."
     assert any("unverified local resource" in item for item in groq_client.find_safety_violations(unsafe, ""))
     assert not any("unverified local resource" in item for item in groq_client.find_safety_violations(safe, ""))
+    assert not any("unverified local resource" in item for item in groq_client.find_safety_violations(stakeholder_roles, ""))
 
 
 def test_validator_rejects_unsupported_evidence_reproduction_claim():
