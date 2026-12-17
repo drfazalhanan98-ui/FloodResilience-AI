@@ -233,8 +233,10 @@ def find_safety_violations(content: str, context: str) -> list[str]:
     if context_is_simulated:
         for match in SCORE_CLAIMS.finditer(text):
             sentence, relative_start = _sentence_for_match(text, match.start(), match.end())
-            window_start = max(0, relative_start - 30)
-            window_end = min(len(sentence), relative_start + len(match.group(0)) + 30)
+            # Keep the qualifier close after this score claim; a preceding
+            # score's qualifier must not satisfy the next score in the same sentence.
+            window_start = max(0, relative_start - 20)
+            window_end = min(len(sentence), relative_start + len(match.group(0)) + 65)
             qualification_window = sentence[window_start:window_end]
             has_explicit_qualification = re.search(
                 r"\b(?:simulated|synthetic|demonstration|demo)\s+prototype\s+indicator\b",
@@ -243,7 +245,9 @@ def find_safety_violations(content: str, context: str) -> list[str]:
             )
             if not has_explicit_qualification:
                 label = match.group(1) or match.group(3) or match.group(5)
-                violations.append(f"simulated score lacks individual simulated-prototype qualification: {label}")
+                violations.append(
+                    f"simulated score lacks same-sentence qualification; individual simulated-prototype qualification required: {label}"
+                )
 
     compact_source = _compact(source)
     numeric_patterns = [
