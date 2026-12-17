@@ -399,3 +399,62 @@ def test_live_advisory_failure_is_blocked_by_public_generation_function(monkeypa
             context="Community A data are simulated. No targets, schedules, or local facilities are verified.",
         )
     assert FakeCompletions.calls == 2
+
+def test_monitoring_guidance_does_not_require_unsupported_recurring_frequency():
+    from ai.master_system_instruction import MASTER_SYSTEM_INSTRUCTION
+
+    assert "Do not prescribe a recurring review or measurement frequency" in MASTER_SYSTEM_INSTRUCTION
+    assert "Never invent weekly, monthly, quarterly, semi-annual, or annual schedules" in MASTER_SYSTEM_INSTRUCTION
+
+
+def test_correction_prompt_removes_unverified_assets_and_recurring_schedules(monkeypatch):
+    monkeypatch.setattr(groq_client, "get_groq_api_key", lambda: "test-key")
+    unsafe = (
+        "A community center and open field can host activities. "
+        "Review progress weekly, quarterly and annually."
+    )
+    safe = "\\n".join(
+        f"### Intervention {i}: Plan {i}\\n"
+        "Objective: strengthen general preparedness knowledge. "
+        "Baseline: to be established through documented assessment. "
+        "Target: to be set after baseline measurement and consultation. "
+        "Measurement method: review documented assessment findings. "
+        "Review cadence: to be determined through the locally validated monitoring plan."
+        for i in range(1, 6)
+    )
+
+    class FakeCompletions:
+        calls = 0
+
+        @classmethod
+        def create(cls, **kwargs):
+            cls.calls += 1
+            if cls.calls == 2:
+                correction = kwargs["messages"][1]["content"]
+                assert "Do not invent weekly, monthly, quarterly, semi-annual, or annual monitoring cadence" in correction
+                assert "Do not name local facilities or assets" in correction
+                assert "measurement method/frequency" not in correction
+                return SimpleNamespace(
+                    choices=[SimpleNamespace(message=SimpleNamespace(content=safe))]
+                )
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content=unsafe))]
+            )
+
+    class FakeGroq:
+        def __init__(self, **_kwargs):
+            self.chat = SimpleNamespace(completions=FakeCompletions())
+
+    monkeypatch.setattr(groq_client, "Groq", FakeGroq)
+    result = groq_client.ask_floodresilience_ai(
+        "Prepare exactly five flood-resilience interventions.",
+        context="Community A data are simulated. No local facilities or monitoring schedules are verified.",
+    )
+    assert groq_client.has_five_intervention_sections(result)
+    assert "weekly" not in result.lower()
+    assert "quarterly" not in result.lower()
+    assert "annually" not in result.lower()
+    assert "community center" not in result.lower()
+    assert "open field" not in result.lower()
+    assert FakeCompletions.calls == 2
+
