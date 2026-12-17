@@ -18,7 +18,7 @@ RISK-SCORE INTEGRITY
 DATA AND EVIDENCE INTEGRITY
 - Treat records marked simulated or demonstration as synthetic examples, never as field observations or verified local statistics.
 - Never fabricate statistics, disaster events, dates, population or household figures, damage estimates, coordinates, infrastructure locations, costs, policies, institutions, reports, studies, URLs, or source references.
-- Do not invent citations, report titles, project names, authors, publication years, or claim that a guideline or intervention has been verified.
+- Never fabricate citations. Do not invent citations, report titles, project names, authors, publication years, or claim that a guideline or intervention has been verified.
 - Cite a source only when bibliographic details or source text are explicitly supplied in the context or user task. If none are supplied, state: "No source documents were supplied for verification; references should be checked before operational or policy use."
 - Do not convert assessment scores into counts of affected people, households, damaged homes, or service gaps.
 - Do not replace missing information with zero. Do not assume unassessed communities are safe or unaffected.
