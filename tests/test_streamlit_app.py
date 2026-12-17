@@ -1,8 +1,10 @@
-"""Streamlit integration tests for rendering and user-facing interactions."""
+"""Streamlit integration tests for rendering, filtering, and AI interactions."""
 from pathlib import Path
 
 import pytest
 from streamlit.testing.v1 import AppTest
+
+from ai import groq_client
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,9 +40,7 @@ def test_risk_assessment_district_selection_updates_community_options():
     """Selecting a district must restrict the available communities."""
     page = ROOT / "pages" / "02_Risk_Assessment.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
-
     at.selectbox[0].set_value("Nowshera").run()
-
     assert not at.exception
     assert at.selectbox[1].options == ["Community C", "Community D"]
 
@@ -49,10 +49,8 @@ def test_risk_assessment_community_selection_updates_screening_result():
     """The selected community's score and classification must be displayed."""
     page = ROOT / "pages" / "02_Risk_Assessment.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
-
     at.selectbox[0].set_value("Nowshera").run()
     at.selectbox[1].set_value("Community C").run()
-
     assert not at.exception
     metric_values = [metric.value for metric in at.metric]
     assert "84.0/100" in metric_values
@@ -63,9 +61,7 @@ def test_data_explorer_district_filter_reduces_records():
     """District selection must limit the displayed dataset."""
     page = ROOT / "pages" / "04_Data_Explorer.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
-
     at.selectbox[0].set_value("Nowshera").run()
-
     assert not at.exception
     assert at.metric[0].value == "2"
 
@@ -74,9 +70,7 @@ def test_data_explorer_search_is_case_insensitive_and_filters_records():
     """Searching by community name should return matching records only."""
     page = ROOT / "pages" / "04_Data_Explorer.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
-
     at.text_input[0].set_value("community c").run()
-
     assert not at.exception
     assert at.metric[0].value == "1"
     displayed = at.dataframe[0].value
@@ -87,11 +81,42 @@ def test_data_explorer_combines_district_and_search_filters():
     """District and text filters should work together."""
     page = ROOT / "pages" / "04_Data_Explorer.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
-
     at.selectbox[0].set_value("Nowshera").run()
     at.text_input[0].set_value("Community D").run()
-
     assert not at.exception
     assert at.metric[0].value == "1"
     displayed = at.dataframe[0].value
     assert displayed["community"].tolist() == ["Community D"]
+
+
+def test_ai_advisor_displays_mocked_groq_response(monkeypatch):
+    """The AI page should display a successful response from its service layer."""
+    def fake_response(prompt, context="", model=None):
+        assert "Interpret this preliminary screening profile" in prompt
+        assert "simulated demonstration data" in context
+        return "Mock resilience analysis for integration testing."
+
+    monkeypatch.setattr(groq_client, "ask_floodresilience_ai", fake_response)
+    page = ROOT / "pages" / "03_AI_Resilience_Advisor.py"
+    at = AppTest.from_file(str(page), default_timeout=20).run()
+    at.button[0].click().run()
+
+    assert not at.exception
+    assert any(
+        "Mock resilience analysis for integration testing." in element.value
+        for element in at.markdown
+    )
+
+
+def test_ai_advisor_shows_clear_error_when_groq_service_fails(monkeypatch):
+    """A Groq failure should be shown to the user without crashing the page."""
+    def fake_failure(prompt, context="", model=None):
+        raise RuntimeError("Test service unavailable")
+
+    monkeypatch.setattr(groq_client, "ask_floodresilience_ai", fake_failure)
+    page = ROOT / "pages" / "03_AI_Resilience_Advisor.py"
+    at = AppTest.from_file(str(page), default_timeout=20).run()
+    at.button[0].click().run()
+
+    assert not at.exception
+    assert any("AI service unavailable" in element.value for element in at.error)
