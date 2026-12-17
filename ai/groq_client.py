@@ -14,7 +14,7 @@ def ask_floodresilience_ai(user_prompt: str, context: str = "", model: str = DEF
         model=model,
         messages=[
             {"role": "system", "content": MASTER_SYSTEM_INSTRUCTION},
-            {"role": "user", "content": "APPLICATION CONTEXT:\\n" + context + "\\n\\nUSER TASK:\\n" + user_prompt},
+            {"role": "user", "content": "APPLICATION CONTEXT:\n" + context + "\n\nUSER TASK:\n" + user_prompt},
         ],
         temperature=0.2,
         max_tokens=1400,
