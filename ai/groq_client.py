@@ -200,7 +200,7 @@ def ask_floodresilience_ai(
         if remaining_scores or remaining_safety_violations:
             remaining_claims = remaining_scores + remaining_safety_violations
             raise RuntimeError(
-                "The AI service continued to produce possible unsupported component-score claims "
+                "The AI service continued to produce claims that failed factual-integrity or safety validation "
                 "after one correction attempt: "
                 + ", ".join(remaining_claims)
                 + ". No unverified advisory was displayed. Share this message with the project "
