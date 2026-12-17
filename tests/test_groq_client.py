@@ -252,8 +252,8 @@ def test_safety_validator_accepts_percentage_supplied_in_context():
 
 def test_safety_violations_trigger_repair_and_fail_closed_if_repeated(monkeypatch):
     monkeypatch.setattr(groq_client, "get_groq_api_key", lambda: "test-key")
-    unsafe = "\\n".join(
-        f"### Intervention {i}: Plan {i}\\n"
+    unsafe = "\n".join(
+        f"### Intervention {i}: Plan {i}\n"
         "Create an information-sharing protocol and conduct information-sharing drills. "
         "Set a target of 10% improvement per year."
         for i in range(1, 6)
