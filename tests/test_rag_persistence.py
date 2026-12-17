@@ -98,5 +98,5 @@ def test_restored_pipeline_requires_compatible_embedding_dimensions(tmp_path):
             return np.ones((len(texts), 3), dtype=np.float32)
 
     restored = RAGPipeline.load_index(path, WrongDimensionEmbedder())
-    with pytest.raises(ValueError, match="dimensions"):
+    with pytest.raises(ValueError, match="dimension"):
         restored.retrieve_evidence("flood", top_k=1)
