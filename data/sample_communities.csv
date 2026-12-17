@@ -1,0 +1,7 @@
+community,district,households,population,flood_exposure,social_vulnerability,essential_services_need,data_status
+Community A,Swat,250,1500,85,80,75,Simulated Sample
+Community B,Swat,180,950,60,65,55,Simulated Sample
+Community C,Nowshera,300,1800,90,75,90,Simulated Sample
+Community D,Nowshera,200,1100,70,70,65,Simulated Sample
+Community E,Lower Chitral,150,800,55,60,50,Simulated Sample
+Community F,Lower Chitral,220,1200,80,85,80,Simulated Sample
