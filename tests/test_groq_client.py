@@ -337,3 +337,9 @@ def test_validator_accepts_evidence_claim_when_score_is_actually_displayed():
             text, "Selected community screening_score: 72"
         )
     )
+
+
+
+def test_validator_does_not_flag_non_numeric_target_setting_language():
+    text = "The target-setting process should follow baseline assessment and consultation."
+    assert groq_client.find_safety_violations(text, "") == []
