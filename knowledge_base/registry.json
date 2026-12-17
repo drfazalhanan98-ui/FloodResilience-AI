@@ -1,4 +1,41 @@
 {
   "schema_version": "1.0",
-  "documents": []
+  "documents": [
+    {
+      "document_id": "PK-NDMA-POST-MONSOON-INFRASTRUCTURE-ASSESSMENT-2026",
+      "title": "Post-Monsoon 2026 Assessment of Infrastructure Damages & Resilience Needs Report",
+      "issuing_organization": "National Disaster Management Authority (NDMA), Pakistan",
+      "developed_by": "Infrastructure Advisory and Project Development Wing, NDMA Pakistan, Islamabad",
+      "publication_year": null,
+      "reporting_period": "Post-Monsoon 2026",
+      "source_url": "https://www.pdma.gov.pk/public/storage/downloads/files/LU3GJA6qfJzeQU2gRdPOWzBAfMOdqyDDxxfxjc2T.pdf",
+      "hosting_portal": "PDMA Khyber Pakhtunkhwa Downloads",
+      "document_type": "Post-event infrastructure damage assessment and resilience needs report",
+      "geographic_relevance": "Pakistan; includes Khyber Pakhtunkhwa, Punjab, Balochistan, Sindh, Gilgit-Baltistan, and Azad Jammu and Kashmir; KP-specific analysis reviewed",
+      "language": "English",
+      "license_status": "unknown",
+      "verification_status": "reviewed",
+      "collection_status": "inspected_in_browser_not_archived",
+      "retrieval_eligible": false,
+      "review_date": "2026-12-17",
+      "review_scope": "Cover/provenance, table of contents, KP district-level damage summary (printed page 14), and KP communication and residential infrastructure recommendations (printed pages 44-45) visually inspected.",
+      "reviewed_content": [
+        "KP district-wise house, road, and bridge damage tables",
+        "KP communication infrastructure vulnerabilities and recommended interventions",
+        "KP residential infrastructure vulnerabilities and recommended interventions"
+      ],
+      "citation_guidance": "Retain printed page numbers and table identifiers when extracting evidence. Treat reported damage figures as report-derived, not independently verified measurements.",
+      "limitations": [
+        "Publication date/year has not been independently confirmed from a dated publication statement; 2026 is the reporting period, so publication_year is null.",
+        "Reuse licence or written permission has not been established.",
+        "The PDF has been inspected in the browser but has not been archived in the project repository or ingested into the vector index.",
+        "Historical post-monsoon assessment; not a live forecast, warning, or emergency instruction."
+      ],
+      "next_review_actions": [
+        "Check the report's final page and any applicable copyright, licence, or reuse notice.",
+        "Establish and document a permitted-use basis before downloading, storing, chunking, embedding, or indexing the report.",
+        "If permitted, archive the source file with a checksum and complete document-level metadata."
+      ]
+    }
+  ]
 }
