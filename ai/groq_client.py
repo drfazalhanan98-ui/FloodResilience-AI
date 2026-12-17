@@ -20,6 +20,6 @@ def ask_floodresilience_ai(user_prompt: str, context: str = "", model: str = DEF
         max_tokens=1400,
     )
     content = response.choices[0].message.content
-    if not content:
+    if not content or not content.strip():
         raise RuntimeError("The AI service returned an empty response.")
     return content.strip()
