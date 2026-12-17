@@ -298,9 +298,15 @@ def test_validator_rejects_numeric_targets_counts_and_recurring_schedules():
     assert any("recurring schedule" in item for item in violations)
 
 
-def test_validator_allows_planning_timeframes_not_framed_as_targets():
+def test_validator_rejects_unsupported_planning_timeframes_but_accepts_verified_context():
     text = "Planning: 1–2 weeks; implementation: 4–6 weeks."
-    assert groq_client.find_safety_violations(text, "") == []
+    violations = groq_client.find_safety_violations(text, "")
+    assert sum("unsupported implementation timeframe" in item for item in violations) == 2
+
+    supported = "The approved project plan specifies a duration of 2 weeks."
+    assert groq_client.find_safety_violations(
+        supported, "Approved project duration: 2 weeks."
+    ) == []
 
 
 def test_validator_rejects_operational_rescue_evacuation_and_contact_items():
