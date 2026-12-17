@@ -44,6 +44,7 @@ def find_unsupported_score_claims(content: str, context: str) -> list[str]:
 
 
 def _request_completion(client, model: str, user_content: str) -> str:
+    """Request visible answer text while reserving fewer tokens for hidden reasoning."""
     response = client.chat.completions.create(
         model=model,
         messages=[
@@ -51,11 +52,22 @@ def _request_completion(client, model: str, user_content: str) -> str:
             {"role": "user", "content": user_content},
         ],
         temperature=0.2,
-        max_tokens=3600,
+        reasoning_effort="low",
+        max_completion_tokens=8192,
     )
-    content = response.choices[0].message.content
-    if not content or not content.strip():
-        raise RuntimeError("The AI service returned an empty response.")
+
+    choices = getattr(response, "choices", None) or []
+    message = getattr(choices[0], "message", None) if choices else None
+    content = getattr(message, "content", None)
+    if not isinstance(content, str) or not content.strip():
+        finish_reason = getattr(choices[0], "finish_reason", "unknown") if choices else "no_choices"
+        usage = getattr(response, "usage", None)
+        completion_tokens = getattr(usage, "completion_tokens", "unknown") if usage else "unknown"
+        raise RuntimeError(
+            "The AI service returned no visible answer text "
+            f"(finish_reason={finish_reason}, completion_tokens={completion_tokens}). "
+            "Please retry. If this persists, check the Groq model/service status."
+        )
     return content.strip()
 
 
