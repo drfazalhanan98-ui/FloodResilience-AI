@@ -1,60 +1,63 @@
-# Streamlit Community Cloud Deployment Checklist
+# Streamlit Community Cloud Deployment and Smoke-Test Checklist
 
-This checklist prepares the FloodResilience AI v2.0 prototype for a first hosted demonstration. Passing this checklist does not mean the application has already been deployed.
+This checklist distinguishes the existence of a hosted demonstration from verification that the latest repository commit is running correctly.
 
-## 1. Repository readiness
+## Hosted demonstration
 
-- [x] The application entry point is `app.py`.
+- Application URL: https://flood-resilience-ai-v2.streamlit.app/
+- Repository: `drfazalhanan98-ui/FloodResilience-AI`
+- Branch: `main`
+- Entry point: `app.py`
+
+**Deployment note:** A hosted demonstration URL exists. After a repository merge, confirm that Streamlit Community Cloud has completed its deployment and is serving the latest `main` commit. A successful GitHub Actions run does not by itself prove that the hosted app has redeployed successfully.
+
+## 1. Repository and CI readiness
+
+- [x] Application entry point is `app.py`.
 - [x] Dependencies are declared in `requirements.txt`.
 - [x] Streamlit page modules are in the `pages/` directory.
-- [x] The demonstration dataset is included at `data/sample_communities.csv`.
+- [x] Demonstration dataset is included in the repository.
 - [x] Local Streamlit secrets are excluded through `.gitignore`.
-- [x] GitHub Actions runs the automated test suite on pushes.
-- [ ] Confirm the latest GitHub Actions run is green before deployment.
+- [x] GitHub Actions runs the automated Python test suite on pushes.
+- [x] GitHub Actions run #92 for the RAG Foundation 1.18 merge commit completed successfully.
+- [ ] Confirm Streamlit Community Cloud has deployed the latest `main` commit.
 
-## 2. Create the hosted application
+## 2. Groq credential
 
-1. Sign in to Streamlit Community Cloud with the GitHub account that can access this repository.
-2. Select **Create app**.
-3. Choose repository: `drfazalhanan98-ui/FloodResilience-AI`.
-4. Choose branch: `main`.
-5. Set the main file path to: `app.py`.
-6. Deploy the application.
-
-## 3. Configure the Groq credential
-
-In the deployed app's **Settings → Secrets**, add:
+In the hosted app's **Settings → Secrets**, configure the user's own Groq credential:
 
 ```toml
-GROQ_API_KEY = "paste-your-own-Groq-API-key-here"
+GROQ_API_KEY = "your-own-Groq-API-key"
 ```
 
-- Use the user's own key from the Groq console.
-- Do not put the real key in source code, README files, screenshots, chat messages, or Git commits.
-- Do not create a credential in this repository.
-- The dashboard and non-AI analytical pages should remain usable without this secret; the AI Resilience Advisor requires it.
+- Never place the real key in source code, README files, screenshots, chat messages, or Git commits.
+- The dashboard and non-AI analytical pages should remain usable without this secret; AI generation requires a valid key.
+- Do not expose credentials in the interface or application logs.
 
-## 4. Post-deployment smoke test
+## 3. Post-deployment smoke test
 
-After Streamlit reports that the app is running, verify:
+After confirming the latest deployment, verify each item in the live application:
 
 - [ ] Executive Dashboard loads.
 - [ ] All five page modules appear in navigation and load.
-- [ ] The simulated-data notice is visible.
+- [ ] Simulated-data notice is visible.
 - [ ] Risk Assessment district and community filters work.
 - [ ] Data Explorer district and text filters work.
-- [ ] AI Resilience Advisor returns an advisory response when a valid Groq key is configured.
-- [ ] AI Resilience Advisor displays a clear error if the key is missing or the service is unavailable.
+- [ ] General AI planning mode returns an advisory response with a valid Groq key.
+- [ ] General AI planning mode displays a clear error if the key is missing or the service is unavailable.
+- [ ] Evidence-grounded mode clearly reports that no approved knowledge index is available until an eligible corpus and index are configured.
 - [ ] No API key or other secret appears in the interface or application logs.
 
-## 5. Demonstration limitations to disclose
+## 4. Demonstration limitations to disclose
 
-- The included records are simulated sample data, not verified KP statistics.
+- The included community records are simulated sample data, not verified KP statistics.
 - The sample covers only the districts represented in the CSV.
-- The prototype screening weights and thresholds are provisional.
+- Prototype screening weights and thresholds are provisional and are not a validated risk index.
+- The repository currently has no approved source corpus or production vector index; evidence-grounded mode is therefore not yet operational with approved sources.
 - GIS boundaries, verified coordinates, live feeds, official alerts, forecasting, and operational response integrations are not implemented.
+- General AI planning is not source-grounded.
 - AI output is advisory and requires human review.
 
-## Deployment status
+## Verification record
 
-**Status: Prepared for first deployment; hosting and live post-deployment checks remain pending.**
+Record the date, deployed commit, tester, and result of each live smoke test before describing the hosted application as validated for demonstration.
