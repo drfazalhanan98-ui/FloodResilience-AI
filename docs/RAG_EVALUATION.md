@@ -38,3 +38,27 @@ print(report["metrics"])
 
 ## Tests
 Tests cover perfect and imperfect rankings, duplicate chunk collapse, graded NDCG, invalid grades and K, benchmark aggregation, and malformed input.
+
+
+## RAG Foundation 1.15 — Versioned benchmark datasets
+
+Use `rag.benchmark` to validate, fingerprint, save, load, and evaluate a versioned benchmark. Each dataset has a stable `benchmark_id`, semantic `benchmark_version`, schema version, title, description, and labeling status. Each query has a unique `query_id` and exactly one relevance-label field.
+
+Supported labeling statuses:
+- `human_reviewed`: requires a reviewer role and an ISO `reviewed_on` date. Record the responsible review process without embedding personal data in the benchmark.
+- `synthetic_test_fixture`: synthetic labels for deterministic software tests only.
+- `draft`: labels not yet approved for a human-reviewed benchmark.
+
+Example:
+```python
+from rag.benchmark import load_benchmark, evaluate_versioned_benchmark
+
+benchmark = load_benchmark("benchmarks/flood_resilience_demo_v1.json")
+report = evaluate_versioned_benchmark(pipeline.retriever, benchmark, k=5)
+print(report["benchmark"]["fingerprint_sha256"])
+print(report["metrics"])
+```
+
+The SHA-256 fingerprint is calculated from canonical JSON, so formatting and key order do not change the digest. Changing the benchmark content or version changes the fingerprint. Evaluation reports include the benchmark ID, version, schema version, labeling status, fingerprint, and query IDs.
+
+The committed `flood_resilience_demo_v1.json` is explicitly marked `synthetic_test_fixture`. It is not a human-reviewed relevance benchmark and its scores must not be presented as evidence of real-world retrieval quality. Only domain-reviewed labels should be used for substantive retrieval-quality claims. A fingerprint proves dataset identity, not the truth or quality of its labels.
