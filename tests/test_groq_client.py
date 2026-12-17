@@ -183,7 +183,7 @@ def test_unsupported_component_score_fails_closed_after_correction(monkeypatch):
             self.chat = SimpleNamespace(completions=FakeCompletions())
 
     monkeypatch.setattr(groq_client, "Groq", FakeGroq)
-    with pytest.raises(RuntimeError, match="unsupported community score claims"):
+    with pytest.raises(RuntimeError, match="possible unsupported component-score claims"):
         groq_client.ask_floodresilience_ai(
             "Summarize Community A screening results.",
             context="Selected community: Community A; flood_exposure: 70",
