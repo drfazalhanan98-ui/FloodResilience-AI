@@ -163,22 +163,28 @@ def _sentence_for_match(text: str, start: int, end: int) -> tuple[str, int]:
 
 
 def _is_explicit_prohibition(sentence: str, match_start: int) -> bool:
-    """Do not treat a sentence prohibiting a risky item as recommending it."""
+    """Do not treat an explicit prohibition as recommending a risky item."""
     prefix = sentence[:match_start]
     if re.search(
-        r"\b(?:do\s+not|don't|never|must\s+not|should\s+not|avoid|prohibit(?:ed)?)\b"
+        r"\b(?:do\s+not|don't|never|must\s+not|should\s+not|avoid|"
+        r"prohibit(?:ed)?|no|without|exclude|excluding|omit|omitting|remove|removing)\b"
         r"[^.!?\n]{0,180}$",
         prefix,
         flags=re.IGNORECASE,
     ):
         return True
+
+    # Also recognize prohibitions written after the risky phrase, e.g.
+    # "Contact lists must not be created" or "Contact lists are not permitted."
+    suffix = sentence[match_start:]
     return bool(re.search(
         r"\b(?:is|are|was|were)\s+not\s+(?:recommended|permitted|allowed|appropriate)\b"
+        r"|\b(?:must\s+not|should\s+not|cannot|may\s+not)\b"
+        r"[^.!?\n]{0,100}\b(?:create|maintain|use|compile|publish|share|distribute)\w*\b"
         r"|\bnot\s+(?:recommended|permitted|allowed)\b",
-        sentence,
+        suffix,
         flags=re.IGNORECASE,
     ))
-
 
 def _resource_is_qualified(sentence: str) -> bool:
     """Recognize explicit verification/unknown-status language in the same sentence."""
@@ -370,6 +376,12 @@ def ask_floodresilience_ai(
             "or community emergency-response training. Do not name local facilities or assets "
             "unless explicitly confirmed in the selected community context. Do not claim scores or "
             "categories were reproduced unless actual supplied values are displayed. "
+            "Whenever any score from simulated, synthetic, or demonstration data is mentioned, "
+            "identify that score in the same sentence as a simulated prototype indicator, not a verified "
+            "local measurement. Do not mention a screening score unless its exact value is supplied; "
+            "if you mention it, include the same-sentence qualification. "
+            "If discussing contact lists, mention them only as an explicit prohibition, never as a "
+            "recommended action or resource. "
             "Preserve all other evidence, engineering, "
             "and safety rules."
         )
