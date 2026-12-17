@@ -90,9 +90,16 @@ def test_vector_store_round_trip_preserves_vectors_and_provenance(tmp_path):
     ]
     store.add(chunks, np.asarray([[1.0, 0.0], [0.0, 1.0]], dtype=np.float32))
     target = tmp_path / "index.npz"
-    store.save(target)
+    identity = {
+        "provider": "tests",
+        "model": "registry-persistence-fixture",
+        "revision": "1",
+    }
+    store.save(target, embedding_identity=identity)
 
-    restored = NumpyVectorStore.load(target)
+    restored = NumpyVectorStore.load(
+        target, expected_embedding_identity=identity
+    )
     assert restored.size == 2
     result = restored.search(np.asarray([0.9, 0.1]), top_k=1)
     assert result[0].chunk.chunk_id == "doc-a::chunk-0"
@@ -102,7 +109,14 @@ def test_vector_store_round_trip_preserves_vectors_and_provenance(tmp_path):
 
 def test_vector_store_load_rejects_missing_file(tmp_path):
     with pytest.raises(FileNotFoundError):
-        NumpyVectorStore.load(tmp_path / "missing.npz")
+        NumpyVectorStore.load(
+            tmp_path / "missing.npz",
+            expected_embedding_identity={
+                "provider": "tests",
+                "model": "missing-file-fixture",
+                "revision": "1",
+            },
+        )
 
 
 def test_retriever_refuses_unverified_or_unknown_rights_before_embedding():

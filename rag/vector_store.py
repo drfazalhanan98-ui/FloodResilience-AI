@@ -54,12 +54,11 @@ class NumpyVectorStore:
         order = np.argsort(-scores, kind="stable")[:top_k]
         return [RetrievedChunk(self._chunks[int(i)], float(scores[i])) for i in order]
 
-    def save(self, path: str | Path) -> None:
-        """Persist vectors and JSON-serializable chunk provenance in one NPZ file."""
-        if self._vectors is None:
-            vectors = np.empty((0, 0), dtype=np.float32)
-        else:
-            vectors = self._vectors
+    def save(self, path: str | Path, *, embedding_identity: dict[str, str]) -> None:
+        """Persist vectors, provenance, and the exact declared embedder identity."""
+        if not isinstance(embedding_identity, dict) or not embedding_identity:
+            raise ValueError("A non-empty embedding identity is required.")
+        vectors = self._vectors if self._vectors is not None else np.empty((0, 0), dtype=np.float32)
         records = [
             {
                 "chunk_id": chunk.chunk_id,
@@ -69,29 +68,52 @@ class NumpyVectorStore:
             }
             for chunk in self._chunks
         ]
-        serialized = json.dumps(records, ensure_ascii=False)
         destination = Path(path)
         destination.parent.mkdir(parents=True, exist_ok=True)
         temporary = destination.with_name(destination.name + ".tmp")
         try:
             with temporary.open("wb") as handle:
-                np.savez_compressed(handle, vectors=vectors, records=np.asarray(serialized))
+                np.savez_compressed(
+                    handle,
+                    vectors=vectors,
+                    records=np.asarray(json.dumps(records, ensure_ascii=False)),
+                    embedding_identity=np.asarray(json.dumps(embedding_identity, ensure_ascii=False, sort_keys=True)),
+                )
             os.replace(temporary, destination)
         finally:
             if temporary.exists():
                 temporary.unlink()
 
     @classmethod
-    def load(cls, path: str | Path) -> "NumpyVectorStore":
-        """Load a persisted index without enabling pickle deserialization."""
+    def load(
+        cls,
+        path: str | Path,
+        *,
+        expected_embedding_identity: dict[str, str],
+    ) -> "NumpyVectorStore":
+        """Load only when the archive's recorded embedding identity matches."""
         source = Path(path)
         if not source.is_file():
             raise FileNotFoundError(source)
+        if not isinstance(expected_embedding_identity, dict) or not expected_embedding_identity:
+            raise ValueError("A non-empty expected embedding identity is required.")
         with np.load(source, allow_pickle=False) as archive:
-            if set(archive.files) != {"vectors", "records"}:
-                raise ValueError("Index archive must contain vectors and records.")
+            required = {"vectors", "records", "embedding_identity"}
+            if set(archive.files) != required:
+                raise ValueError(
+                    "Index archive is missing embedding identity metadata; "
+                    "legacy indexes must be rebuilt before they can be restored."
+                )
             vectors = np.asarray(archive["vectors"], dtype=np.float32)
             raw_records = str(archive["records"].item())
+            raw_identity = str(archive["embedding_identity"].item())
+
+        stored_identity = json.loads(raw_identity)
+        if not isinstance(stored_identity, dict) or stored_identity != expected_embedding_identity:
+            raise ValueError(
+                "Embedding model identity mismatch. Rebuild the index with the "
+                "requested provider, model, and revision."
+            )
 
         records = json.loads(raw_records)
         if not isinstance(records, list):

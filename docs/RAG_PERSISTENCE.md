@@ -1,57 +1,55 @@
-# RAG Foundation 1.11: Persistent Index Lifecycle
+# RAG Foundation 1.12: Embedding Model Governance
 
 ## Purpose
 
-This milestone exposes the vector store's existing local persistence through the RAG retriever and pipeline. A prepared index can be saved to a local NPZ archive and restored in a later process without re-extracting and re-embedding every document.
+This milestone records the embedding provider, model identifier, and revision in every persisted vector index. Restoration is allowed only when the supplied embedder declares an exact matching identity. Vector dimensionality alone is not sufficient: two different models can emit vectors with the same number of dimensions but incompatible semantic spaces.
 
-## Usage
+## Embedder identity contract
+
+An embedder used for persistence must expose a non-empty `model_identity` mapping with three non-empty string fields:
+
+- `provider`: embedding implementation or provider.
+- `model`: exact model identifier.
+- `revision`: pinned model revision/version; use an explicit value such as a commit hash or release identifier where available.
+
+Example:
 
 ```python
-from rag.embeddings import SentenceTransformerEmbedder
-from rag.pipeline import RAGPipeline
+class MyEmbedder:
+    model_identity = {
+        "provider": "my-provider",
+        "model": "my-embedding-model",
+        "revision": "v1",
+    }
 
-embedder = SentenceTransformerEmbedder(
-    "sentence-transformers/all-MiniLM-L6-v2"
-)
-
-# Build and populate an index using controlled, eligible documents.
-pipeline = RAGPipeline(embedder)
-pipeline.index_documents(eligible_documents)
-
-# Persist the index.
-pipeline.save_index("data/indexes/flood-resilience.npz")
-
-# In a later process, restore it with the same embedding model/version.
-pipeline = RAGPipeline.load_index(
-    "data/indexes/flood-resilience.npz",
-    embedder,
-)
+    def embed(self, texts):
+        ...
 ```
 
-## What is preserved
+The built-in `SentenceTransformerEmbedder` exposes this mapping. Its default revision is `unspecified`; production deployments should provide a pinned revision to make the identity reproducible.
 
-- Embedding vectors.
-- Chunk IDs, document IDs, and extracted text.
-- Chunk-level provenance metadata, including source checksum and page number where supplied.
-- Indexed document IDs are reconstructed after loading, preventing accidental duplicate indexing in the restored process.
+## Persistence and restore behavior
 
-The archive is written to a temporary sibling file and then replaced atomically. Loading uses NumPy with pickle deserialization disabled and validates the archive structure, vector/chunk alignment, and chunk record field types.
+- The NPZ archive stores the identity alongside vectors and chunk provenance.
+- `save_index` refuses to persist an index when the embedder has no valid identity.
+- `load_index` compares provider, model, and revision before restoring vectors.
+- Any identity mismatch fails closed before retrieval.
+- Existing vector-dimension checks remain as a second structural safeguard.
+- Identity metadata is deterministic JSON and is loaded with pickle deserialization disabled.
 
-## Compatibility requirement
+## Legacy indexes
 
-The caller must restore the index with the same embedding model and model version used to create it. The archive currently does not record or automatically verify the embedding model identity. A dimension mismatch is detected when retrieval is attempted, but matching dimensions alone do not prove model compatibility.
-
-Do not mix embeddings from different models or versions in one index.
+Indexes created before this milestone do not contain embedding identity metadata. They are intentionally rejected by the new loader. Rebuild those indexes from their approved source documents using the intended embedder, then save them again. Do not add an override that silently treats an unknown legacy index as compatible.
 
 ## Governance and boundaries
 
-- Persistence does not make a document eligible. The existing registry eligibility gate remains mandatory at indexing time.
-- A saved index should be treated as sensitive research data if its source documents or metadata are restricted.
-- Store index archives only in approved local or institutional storage; do not commit private or restricted source content to a public repository.
-- This milestone does not add cloud storage, encryption-at-rest, index signing, source re-verification, automatic index rebuilding, or embedding-model fingerprint enforcement.
+- Changing provider, model, or revision requires rebuilding and re-embedding the index.
+- A matching declared identity is an operational compatibility check, not cryptographic proof that the underlying model artifact has not changed. Pin immutable model revisions and control model downloads in production.
+- Do not mix embeddings from different model identities in one index.
+- Registry verification and reuse-right eligibility checks remain mandatory and unchanged.
 - The NDMA infrastructure assessment record with unknown reuse status remains ineligible and must not be indexed.
-- No Streamlit UI or live data integration is added in this milestone.
+- This milestone does not add model downloads, cloud storage, encryption-at-rest, index signing, automatic rebuilding, Streamlit UI changes, or live data integration.
 
 ## Validation
 
-Tests cover index save/restore, retrieval and provenance preservation, duplicate-index prevention after restore, missing archive handling, and embedding-dimension mismatch. Tests use a deterministic local embedder and require no model downloads or API calls.
+The deterministic local tests cover save/restore, provenance preservation, duplicate-index prevention, missing files, dimensional mismatch, same-dimension model mismatch, revision mismatch, missing identity, and incomplete identity declarations. No external model download or API call is required.
