@@ -27,7 +27,7 @@ def chunk_document(
     if not isinstance(document.text, str):
         raise TypeError("document.text must be a string.")
 
-    normalized_text = re.sub(r"\\s+", " ", document.text).strip()
+    normalized_text = re.sub(r"\s+", " ", document.text).strip()
     if not normalized_text:
         return []
 
