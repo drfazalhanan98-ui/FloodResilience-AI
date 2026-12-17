@@ -31,7 +31,7 @@ def test_chunking_preserves_document_and_page_provenance():
 
 
 def test_chunk_offsets_reconstruct_each_chunk_from_normalized_text():
-    original = "  Flood\\n\\tpreparedness protects   communities.  " * 8
+    original = "  Flood\n\tpreparedness protects   communities.  " * 8
     normalized = " ".join(original.split())
     document = Document("doc-offsets", original, {"source_file": "report.txt"})
 
@@ -67,7 +67,7 @@ def test_chunking_does_not_mutate_document_metadata():
 
 
 def test_empty_or_whitespace_document_returns_no_chunks():
-    assert chunk_document(Document("empty", "   \\n\\t  ")) == []
+    assert chunk_document(Document("empty", "   \n\t  ")) == []
 
 
 @pytest.mark.parametrize(
