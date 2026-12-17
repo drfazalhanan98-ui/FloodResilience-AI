@@ -231,16 +231,16 @@ def test_safety_validator_rejects_community_warning_protocols_and_drills():
         "to relay official warnings."
     )
     violations = groq_client.find_safety_violations(text, "")
-    assert "information-sharing protocol or arrangement" in violations
-    assert "information-sharing or warning drill" in violations
+    assert "information-sharing arrangement" in violations
+    assert "warning or information-sharing drill" in violations
     assert "trusted-contact warning relay" in violations
 
 
 def test_safety_validator_rejects_unsupported_percentage_targets():
     text = "Set a target of a 10% increase per year after baseline collection."
-    assert groq_client.find_safety_violations(text, "") == [
-        "unsupported percentage claim 10%"
-    ]
+    violations = groq_client.find_safety_violations(text, "")
+    assert any("unsupported percentage claim" in item for item in violations)
+    assert any("numeric target" in item for item in violations)
 
 
 def test_safety_validator_accepts_percentage_supplied_in_context():
@@ -284,3 +284,83 @@ def test_safety_violations_trigger_repair_and_fail_closed_if_repeated(monkeypatc
             context="No percentage targets or community warning arrangements are verified.",
         )
     assert FakeCompletions.calls == 2
+
+
+
+def test_validator_rejects_numeric_targets_counts_and_recurring_schedules():
+    text = (
+        "Set a target of 70% household coverage. Aim for at least 10 participants. "
+        "Hold one forum per month and update the repository twice a year."
+    )
+    violations = groq_client.find_safety_violations(text, "")
+    assert any("numeric target" in item or "unsupported percentage" in item for item in violations)
+    assert any("numeric count" in item for item in violations)
+    assert any("recurring schedule" in item for item in violations)
+
+
+def test_validator_allows_planning_timeframes_not_framed_as_targets():
+    text = "Planning: 1–2 weeks; implementation: 4–6 weeks."
+    assert groq_client.find_safety_violations(text, "") == []
+
+
+def test_validator_rejects_operational_rescue_evacuation_and_contact_items():
+    text = (
+        "Provide basic rescue training, safe evacuation planning, emergency communication, "
+        "and prepare contact lists."
+    )
+    violations = groq_client.find_safety_violations(text, "")
+    assert any("rescue or evacuation" in item for item in violations)
+    assert any("contact list" in item for item in violations)
+
+
+def test_validator_flags_unverified_local_assets_but_allows_conditional_examples():
+    unsafe = "Distribute materials through local markets, mosques and schools."
+    safe = "Use local schools only if present and verified."
+    stakeholder_roles = "Potential roles include school teachers, health workers and NGOs."
+    assert any("unverified local resource" in item for item in groq_client.find_safety_violations(unsafe, ""))
+    assert not any("unverified local resource" in item for item in groq_client.find_safety_violations(safe, ""))
+    assert not any("unverified local resource" in item for item in groq_client.find_safety_violations(stakeholder_roles, ""))
+
+
+def test_validator_rejects_unsupported_evidence_reproduction_claim():
+    text = "All scores and categories presented are taken verbatim from the supplied simulated data."
+    violations = groq_client.find_safety_violations(text, "")
+    assert any("evidence statement" in item for item in violations)
+
+
+def test_validator_accepts_evidence_claim_when_score_is_actually_displayed():
+    text = (
+        "Screening score: 72/100. "
+        "The score is taken verbatim from the supplied simulated data."
+    )
+    assert not any(
+        "evidence statement" in item
+        for item in groq_client.find_safety_violations(
+            text, "Selected community screening_score: 72"
+        )
+    )
+
+
+
+def test_validator_does_not_flag_non_numeric_target_setting_language():
+    text = "The target-setting process should follow baseline assessment and consultation."
+    assert groq_client.find_safety_violations(text, "") == []
+
+
+
+def test_validator_rejects_key_failures_from_live_advisory():
+    live_failure_sample = (
+        "Set a target of 70% household coverage, aim for 50% implementation, "
+        "and train 30% of community members. Hold at least one forum per month, "
+        "with a minimum of 10 participants, and update the repository twice a year. "
+        "Provide basic rescue training, safe evacuation planning, emergency communication, "
+        "and contact lists. Distribute materials through local markets and mosques. "
+        "All scores and categories presented are taken verbatim from the supplied simulated data."
+    )
+    violations = groq_client.find_safety_violations(live_failure_sample, "")
+    assert any("percentage" in item or "numeric target" in item for item in violations)
+    assert any("numeric count" in item or "recurring schedule" in item for item in violations)
+    assert any("rescue or evacuation" in item for item in violations)
+    assert any("contact list" in item for item in violations)
+    assert any("unverified local resource" in item for item in violations)
+    assert any("evidence statement" in item for item in violations)
