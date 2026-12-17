@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from rag.chunking import chunk_document
+from rag.embedding_identity import get_embedding_identity
 from rag.registry import is_retrieval_eligible
 from rag.schemas import Document, RetrievedChunk, TextChunk
 from rag.vector_store import NumpyVectorStore
@@ -29,11 +30,7 @@ class RAGRetriever:
         chunk_size: int = 900,
         overlap: int = 120,
     ) -> int:
-        """Index only documents whose registry metadata passes the eligibility gate.
-
-        Each Document.metadata must carry the authoritative document-level
-        verification and reuse fields. Missing or unapproved metadata fails closed.
-        """
+        """Index only documents whose registry metadata passes the eligibility gate."""
         new_docs = [
             doc for doc in documents
             if doc.document_id not in self._indexed_document_ids
@@ -63,14 +60,18 @@ class RAGRetriever:
         return len(chunks)
 
     def save_index(self, path: str | Path) -> None:
-        """Persist vectors and chunk provenance to a local NPZ archive."""
-        self.store.save(path)
+        """Persist the index with explicit provider/model/revision identity."""
+        identity = get_embedding_identity(self.embedder)
+        self.store.save(path, embedding_identity=identity)
 
     @classmethod
     def load_index(cls, path: str | Path, embedder) -> "RAGRetriever":
-        """Restore an index; caller must supply the same embedding model/version."""
+        """Restore only when the supplied embedder identity exactly matches."""
+        identity = get_embedding_identity(embedder)
         retriever = cls(embedder)
-        retriever.store = NumpyVectorStore.load(path)
+        retriever.store = NumpyVectorStore.load(
+            path, expected_embedding_identity=identity
+        )
         retriever._indexed_document_ids = retriever.store.document_ids
         return retriever
 
