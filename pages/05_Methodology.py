@@ -12,7 +12,6 @@ with st.expander("System information — verify which build is running", expande
         "Build ID": APP_BUILD_ID,
         "Git commit": commit or "Not exposed by hosting environment",
         "Configured AI model": DEFAULT_GROQ_MODEL,
-        "Deployment branch": "main (expected Streamlit deployment configuration)",
     })
     st.caption("The version and build ID identify the source release. The Git commit is shown only when the hosting environment provides it; this page does not infer a deployed commit or deployment time.")
 
