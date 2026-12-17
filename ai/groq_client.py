@@ -105,7 +105,7 @@ NUMERIC_TARGET_PATTERNS = [
         r"decrease|improvement|growth|reach|achieve|complete)\b[^.!?\n]{0,100}"
         r"(?<![\w.])\d+(?:\.\d+)?(?:\s*%|\s+(?:households?|famil(?:y|ies)|participants?|"
         r"people|members?|forums?|meetings?|workshops?|updates?|visits?|volunteers?|"
-        r"facilities|schools?|train(?:ed|ees)?)),
+        r"facilities|schools?|train(?:ed|ees)?))",
         re.IGNORECASE,
     )),
     ("unsupported numeric count", re.compile(
