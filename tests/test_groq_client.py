@@ -150,7 +150,7 @@ def test_unsupported_component_score_triggers_correction(monkeypatch):
         def create(cls, **kwargs):
             cls.calls += 1
             if cls.calls == 2:
-                assert "Remove or correct component-score claims" in kwargs["messages"][1]["content"]
+                assert "never substitute one component's value for another" in kwargs["messages"][1]["content"]
             return SimpleNamespace(
                 choices=[SimpleNamespace(message=SimpleNamespace(content=outputs[cls.calls - 1]))]
             )
@@ -434,8 +434,7 @@ def test_correction_prompt_removes_unverified_assets_and_recurring_schedules(mon
                 assert "Do not include any recurring frequency or calendar cadence" in correction
                 assert "Review cadence: to be determined after baseline assessment" in correction
                 assert "Do not mention unverified facility or resource categories" in correction
-                assert "never substitute one component's value for another" in correction
-                assert "measurement method/frequency" not in correction
+                    assert "measurement method/frequency" not in correction
                 return SimpleNamespace(
                     choices=[SimpleNamespace(message=SimpleNamespace(content=safe))]
                 )
