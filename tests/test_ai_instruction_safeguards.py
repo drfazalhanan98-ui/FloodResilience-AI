@@ -2,7 +2,7 @@ from ai.master_system_instruction import MASTER_INSTRUCTION_VERSION, MASTER_SYST
 
 
 def test_master_instruction_version_is_updated():
-    assert MASTER_INSTRUCTION_VERSION == "2.3"
+    assert MASTER_INSTRUCTION_VERSION == "2.4"
 
 
 def test_numeric_claims_require_traceable_evidence():
