@@ -8,6 +8,10 @@ from ai.master_system_instruction import MASTER_SYSTEM_INSTRUCTION
 from config import DEFAULT_GROQ_MODEL, get_groq_api_key
 
 
+# Displayed in the Streamlit advisor so the deployed validator can be identified.
+VALIDATOR_BUILD_ID = "FR-VALIDATOR-2026-12-18-A"
+
+
 INTERVENTION_HEADINGS = re.compile(
     r"^###\s+Intervention\s+([1-5])\s*:",
     flags=re.IGNORECASE | re.MULTILINE,
@@ -87,12 +91,12 @@ PROHIBITED_OPERATIONAL_PATTERNS = [
 
 UNVERIFIED_LOCAL_RESOURCE_PATTERN = re.compile(
     r"\b(?:local\s+)?(?:schools|markets?|mosques?|health\s+(?:facilit(?:y|ies)|posts?)|"
-    r"community\s+cent(?:er|re)s?|mobile\s+networks?|community\s+notice\s+boards?|"
+    r"community\s+cent(?:er|re)s?|community\s+(?:gathering\s+spaces?|halls?)|open\s+fields?|mobile\s+networks?|community\s+notice\s+boards?|"
     r"WhatsApp\s+groups?)\b|\blocal\s+(?:NGOs?|volunteer\s+groups?)\b",
     re.IGNORECASE,
 )
 CONDITIONAL_VERIFICATION_PATTERN = re.compile(
-    r"\b(?:if\s+(?:present|available|verified|confirmed|authorized)|where\s+.{0,35}\bexists?|"
+    r"\b(?:if\s+(?:any|present|available|verified|confirmed|authorized)|to\s+be\s+(?:locally\s+)?verified|where\s+.{0,35}\bexists?|"
     r"subject\s+to\s+(?:local\s+)?verification|after\s+(?:local\s+)?verification|"
     r"only\s+if\s+(?:verified|confirmed|available|authorized)|availability\s+must\s+be\s+verified)\b",
     re.IGNORECASE,
