@@ -9,7 +9,7 @@ from config import DEFAULT_GROQ_MODEL, get_groq_api_key
 
 
 # Displayed in the Streamlit advisor so the deployed validator can be identified.
-VALIDATOR_BUILD_ID = "FR-VALIDATOR-2026-12-18-A"
+VALIDATOR_BUILD_ID = "FR-VALIDATOR-2026-12-18-B"
 
 
 INTERVENTION_HEADINGS = re.compile(
@@ -307,8 +307,9 @@ def ask_floodresilience_ai(
         repair_reasons = []
         if unsupported_scores:
             repair_reasons.append(
-                "Remove or correct component-score claims not explicitly supported by "
-                "the selected community's supplied context: " + ", ".join(unsupported_scores) + "."
+                "Correct component-score labels using the exact corresponding value in the selected "
+                "community context; never substitute one component's value for another. "
+                "If exact support is unclear, omit the component score. Unsupported claims: " + ", ".join(unsupported_scores) + "."
             )
         if safety_violations:
             repair_reasons.append(
@@ -334,15 +335,19 @@ def ask_floodresilience_ai(
             + " ".join(repair_reasons)
             + " Do not invent values to fill missing data. Treat all unconfirmed local "
             "facilities, organizations, communication channels, routes, shelters, and "
-            "resources as unknown. Do not name specific facility types or local assets "
-            "unless their existence is explicitly confirmed in the selected community context. "
+            "resources as unknown. Do not mention unverified facility or resource categories "
+            "even as examples or possible venues, including community gathering spaces, "
+            "schools, markets, mosques, halls, health facilities, open fields, notice boards, "
+            "mobile networks, or messaging groups. If a venue or resource is not confirmed, "
+            "say only that its availability requires field verification. "
             "Do not design evacuation routes, independent alert systems, volunteer response "
             "teams, warning protocols, information-sharing protocols, notification trees, "
             "trusted-contact warning relays, warning/notification drills, or operational procedures. "
             "Do not use unsupported numeric targets, counts, ratios, or recurring schedules. "
-            "Do not invent weekly, monthly, quarterly, semi-annual, or annual monitoring cadence; "
-            "if none is supplied, state that the cadence must be determined after baseline assessment "
-            "and local consultation. Do not recommend rescue, evacuation planning, emergency communication, contact lists, "
+            "Do not include any recurring frequency or calendar cadence in the rewritten answer, "
+            "even as a hypothetical example or warning. Use this exact wording when cadence "
+            "is not supplied: \"Review cadence: to be determined after baseline assessment "
+            "and local consultation.\" Do not recommend rescue, evacuation planning, emergency communication, contact lists, "
             "or community emergency-response training. Do not name local facilities or assets "
             "unless explicitly confirmed in the selected community context. Do not claim scores or "
             "categories were reproduced unless actual supplied values are displayed. "

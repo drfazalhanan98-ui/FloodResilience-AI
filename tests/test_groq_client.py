@@ -150,7 +150,7 @@ def test_unsupported_component_score_triggers_correction(monkeypatch):
         def create(cls, **kwargs):
             cls.calls += 1
             if cls.calls == 2:
-                assert "Remove or correct component-score claims" in kwargs["messages"][1]["content"]
+                assert "never substitute one component's value for another" in kwargs["messages"][1]["content"]
             return SimpleNamespace(
                 choices=[SimpleNamespace(message=SimpleNamespace(content=outputs[cls.calls - 1]))]
             )
@@ -404,7 +404,7 @@ def test_monitoring_guidance_does_not_require_unsupported_recurring_frequency():
     from ai.master_system_instruction import MASTER_SYSTEM_INSTRUCTION
 
     assert "Do not prescribe a recurring review or measurement frequency" in MASTER_SYSTEM_INSTRUCTION
-    assert "Never invent weekly, monthly, quarterly, semi-annual, or annual schedules" in MASTER_SYSTEM_INSTRUCTION
+    assert "Never invent weekly, monthly, quarterly, semi-annual, annual, or other recurring schedules" in MASTER_SYSTEM_INSTRUCTION
 
 
 def test_correction_prompt_removes_unverified_assets_and_recurring_schedules(monkeypatch):
@@ -431,8 +431,9 @@ def test_correction_prompt_removes_unverified_assets_and_recurring_schedules(mon
             cls.calls += 1
             if cls.calls == 2:
                 correction = kwargs["messages"][1]["content"]
-                assert "Do not invent weekly, monthly, quarterly, semi-annual, or annual monitoring cadence" in correction
-                assert "Do not name local facilities or assets" in correction
+                assert "Do not include any recurring frequency or calendar cadence" in correction
+                assert "Review cadence: to be determined after baseline assessment" in correction
+                assert "Do not mention unverified facility or resource categories" in correction
                 assert "measurement method/frequency" not in correction
                 return SimpleNamespace(
                     choices=[SimpleNamespace(message=SimpleNamespace(content=safe))]
