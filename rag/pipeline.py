@@ -12,12 +12,7 @@ from rag.schemas import Document
 
 
 class RAGPipeline:
-    """Connect document retrieval, evidence normalization, and grounded prompts.
-
-    The pipeline does not call an LLM, download sources, or change registry
-    eligibility. Callers must supply documents already loaded through the
-    controlled ingestion workflow and an embedder implementing embed(texts).
-    """
+    """Connect document retrieval, evidence normalization, and grounded prompts."""
 
     def __init__(self, embedder: Any):
         self.retriever = RAGRetriever(embedder)
@@ -39,16 +34,12 @@ class RAGPipeline:
         )
 
     def save_index(self, path: str | Path) -> None:
-        """Persist the current vector index and its chunk-level provenance."""
+        """Persist vectors, provenance, and embedding-model identity."""
         self.retriever.save_index(path)
 
     @classmethod
     def load_index(cls, path: str | Path, embedder: Any) -> "RAGPipeline":
-        """Restore a persisted index using its original embedding model/version.
-
-        The caller is responsible for supplying an embedder compatible with
-        the one used when the index was created.
-        """
+        """Restore only with the exact provider/model/revision used at indexing."""
         pipeline = cls(embedder)
         pipeline.retriever = RAGRetriever.load_index(path, embedder)
         return pipeline
