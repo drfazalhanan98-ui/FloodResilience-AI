@@ -33,6 +33,18 @@ class RAGPipeline:
             documents, chunk_size=chunk_size, overlap=overlap
         )
 
+    def replace_document(
+        self,
+        document: Document,
+        *,
+        chunk_size: int = 900,
+        overlap: int = 120,
+    ) -> int:
+        """Replace an indexed source after its curator-recorded version changes."""
+        return self.retriever.replace_document(
+            document, chunk_size=chunk_size, overlap=overlap
+        )
+
     def save_index(self, path: str | Path) -> None:
         """Persist vectors, provenance, and embedding-model identity."""
         self.retriever.save_index(path)
