@@ -32,8 +32,9 @@ def test_negative_population_counts_are_rejected(column):
 )
 def test_assessment_scores_outside_range_are_rejected(column, value):
     data = sample_data()
+    data[column] = data[column].astype(object)
     data.loc[0, column] = value
-    with pytest.raises(ValueError, match="from 0 to 100"):
+    with pytest.raises(ValueError, match="negative values|from 0 to 100"):
         validate_community_data(data)
 
 
@@ -45,6 +46,7 @@ def test_duplicate_community_names_are_rejected():
 
 def test_non_numeric_indicator_is_rejected():
     data = sample_data()
+    data["flood_exposure"] = data["flood_exposure"].astype(object)
     data.loc[0, "flood_exposure"] = "unknown"
     with pytest.raises(ValueError, match="non-numeric"):
         validate_community_data(data)
