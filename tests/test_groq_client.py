@@ -573,8 +573,8 @@ def test_explicit_contact_list_prohibitions_are_not_flagged_but_recommendations_
 
 def test_correction_prompt_requires_same_sentence_simulated_score_qualification(monkeypatch):
     monkeypatch.setattr(groq_client, "get_groq_api_key", lambda: "test-key")
-    safe = "\\n".join(
-        f"### Intervention {i}: Plan {i}\\n"
+    safe = "\n".join(
+        f"### Intervention {i}: Plan {i}\n"
         "Objective: strengthen general preparedness knowledge. "
         "Baseline: to be established through documented assessment. "
         "Target: to be set after baseline measurement and consultation. "
