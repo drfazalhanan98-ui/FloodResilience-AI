@@ -389,6 +389,8 @@ def ask_floodresilience_ai(
             "teams, warning protocols, information-sharing protocols, notification trees, "
             "trusted-contact warning relays, warning/notification drills, or operational procedures. "
             "Do not use unsupported numeric targets, counts, ratios, recurring schedules, implementation durations, date ranges, deadlines, or planning timeframes. "
+            "Delete the entire sentence or clause that contains any unsupported recurring schedule; do not restate it or substitute another frequency. " 
+            "Do not include a review-cadence field when no verified cadence is supplied. Never use annual, annually, yearly, every year, each year, once a year, per year, or any other recurring interval as a recommendation. " 
             "Do not include any recurring frequency or calendar cadence in the rewritten answer, "
             "even as a hypothetical example or warning. Use this exact wording when cadence "
             "is not supplied: \"Review cadence: to be determined after baseline assessment "

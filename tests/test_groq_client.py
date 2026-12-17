@@ -438,6 +438,9 @@ def test_correction_prompt_removes_unverified_assets_and_recurring_schedules(mon
             if cls.calls == 2:
                 correction = kwargs["messages"][1]["content"]
                 assert "Do not include any recurring frequency or calendar cadence" in correction
+                assert "Delete the entire sentence or clause" in correction
+                assert "every year, each year, once a year" in correction
+                assert "Do not include a review-cadence field" in correction
                 assert "Review cadence: to be determined after baseline assessment" in correction
                 assert "Do not mention unverified facility or resource categories" in correction
                 assert "measurement method/frequency" not in correction
