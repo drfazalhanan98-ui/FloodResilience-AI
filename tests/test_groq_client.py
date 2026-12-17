@@ -343,3 +343,22 @@ def test_validator_accepts_evidence_claim_when_score_is_actually_displayed():
 def test_validator_does_not_flag_non_numeric_target_setting_language():
     text = "The target-setting process should follow baseline assessment and consultation."
     assert groq_client.find_safety_violations(text, "") == []
+
+
+
+def test_validator_rejects_key_failures_from_live_advisory():
+    live_failure_sample = (
+        "Set a target of 70% household coverage, aim for 50% implementation, "
+        "and train 30% of community members. Hold at least one forum per month, "
+        "with a minimum of 10 participants, and update the repository twice a year. "
+        "Provide basic rescue training, safe evacuation planning, emergency communication, "
+        "and contact lists. Distribute materials through local markets and mosques. "
+        "All scores and categories presented are taken verbatim from the supplied simulated data."
+    )
+    violations = groq_client.find_safety_violations(live_failure_sample, "")
+    assert any("percentage" in item or "numeric target" in item for item in violations)
+    assert any("numeric count" in item or "recurring schedule" in item for item in violations)
+    assert any("rescue or evacuation" in item for item in violations)
+    assert any("contact list" in item for item in violations)
+    assert any("unverified local resource" in item for item in violations)
+    assert any("evidence statement" in item for item in violations)
