@@ -21,8 +21,8 @@ def has_five_intervention_sections(content: str) -> bool:
 
 
 SCORE_CLAIMS = re.compile(
-    r"\\b(flood\\s+exposure|social\\s+vulnerability|essential[- ]services?\\s+need|screening)"
-    r"[^0-9]{0,35}(\\d{1,3})(?:\\s*/\\s*100)?",
+    r"\b(flood\s+exposure|social\s+vulnerability|essential[- ]services?\s+need|screening)"
+    r"[^0-9]{0,35}(\d{1,3})(?:\s*/\s*100)?",
     flags=re.IGNORECASE,
 )
 
@@ -33,9 +33,9 @@ def find_unsupported_score_claims(content: str, context: str) -> list[str]:
     unsupported = []
     for match in SCORE_CLAIMS.finditer(content or ""):
         label, value = match.groups()
-        label_pattern = re.escape(label.lower()).replace(r"\\ ", r"[\\s_-]+")
+        label_pattern = re.escape(label.lower()).replace(r"\ ", r"[\s_-]+")
         evidence_pattern = re.compile(
-            label_pattern + r"[^0-9]{0,50}" + re.escape(value) + r"(?:\\s*/\\s*100)?",
+            label_pattern + r"[^0-9]{0,50}" + re.escape(value) + r"(?:\s*/\s*100)?",
             flags=re.IGNORECASE,
         )
         if not evidence_pattern.search(normalized_context):
@@ -108,7 +108,7 @@ def ask_floodresilience_ai(
             )
         repair_content = (
             application_context
-            + "\\n\\nFACTUAL-INTEGRITY CORRECTION:\\n"
+            + "\n\nFACTUAL-INTEGRITY CORRECTION:\n"
             "Rewrite the complete answer, not an explanation of the failure. "
             + " ".join(repair_reasons)
             + " Do not invent values to fill missing data. Treat all unconfirmed local "
