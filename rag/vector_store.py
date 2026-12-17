@@ -22,6 +22,24 @@ class NumpyVectorStore:
         """Return document IDs represented in the current index."""
         return {chunk.document_id for chunk in self._chunks}
 
+    @property
+    def document_metadata(self) -> dict[str, dict]:
+        """Return the first stored chunk's metadata for each document."""
+        metadata: dict[str, dict] = {}
+        for chunk in self._chunks:
+            metadata.setdefault(chunk.document_id, dict(chunk.metadata))
+        return metadata
+
+    @property
+    def document_fingerprints(self) -> dict[str, str]:
+        """Return normalized-content fingerprints stored for indexed documents."""
+        fingerprints: dict[str, str] = {}
+        for chunk in self._chunks:
+            fingerprint = chunk.metadata.get("rag_content_sha256")
+            if isinstance(fingerprint, str) and fingerprint:
+                fingerprints.setdefault(chunk.document_id, fingerprint)
+        return fingerprints
+
     def add(self, chunks: list[TextChunk], vectors: np.ndarray) -> None:
         vectors = np.asarray(vectors, dtype=np.float32)
         if vectors.ndim != 2 or vectors.shape[0] != len(chunks):
@@ -36,6 +54,21 @@ class NumpyVectorStore:
         normalized = np.divide(vectors, norms, out=np.zeros_like(vectors), where=norms != 0)
         self._vectors = normalized if self._vectors is None else np.vstack([self._vectors, normalized])
         self._chunks.extend(chunks)
+
+    def remove_document(self, document_id: str) -> int:
+        """Remove every chunk for one document and return the number removed."""
+        if not isinstance(document_id, str) or not document_id:
+            raise ValueError("document_id must be a non-empty string.")
+        keep = [index for index, chunk in enumerate(self._chunks) if chunk.document_id != document_id]
+        removed = len(self._chunks) - len(keep)
+        if not removed:
+            return 0
+        self._chunks = [self._chunks[index] for index in keep]
+        if not keep:
+            self._vectors = None
+        else:
+            self._vectors = self._vectors[keep]
+        return removed
 
     def search(self, query_vector: np.ndarray, top_k: int = 5) -> list[RetrievedChunk]:
         if top_k <= 0:
