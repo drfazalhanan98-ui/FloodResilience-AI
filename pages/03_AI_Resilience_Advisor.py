@@ -33,8 +33,8 @@ col4.metric("Social vulnerability assessment", f"{record['social_vulnerability']
 
 st.info(
     "Interpretation safeguard: these are prototype assessment scores. "
-    "They are not percentages, probabilities of flooding, verified impact estimates, "
-    "or official risk classifications."
+    "They are not percentages, probabilities or forecasts of flooding, "
+    "verified impact estimates, or official risk classifications."
 )
 
 context = (
@@ -52,7 +52,11 @@ context = (
     "Moderate >= 25; Low < 25.\n"
     "All supplied community records are simulated demonstration data. "
     "No field survey, verified local observations, source documents, "
-    "or validated administrative/community profile were supplied."
+    "or validated administrative/community profile were supplied.\n"
+    "No live rainfall, river-gauge, forecast, sensor, official alert, "
+    "or emergency-response feeds are connected to this prototype.\n"
+    "No operational early-warning service, evacuation route, shelter, "
+    "or engineering assessment is represented in this application."
 )
 
 default_task = (
@@ -60,18 +64,24 @@ default_task = (
     "exactly five practical flood-preparedness and community-resilience planning "
     "interventions. For each intervention provide: objective and rationale; "
     "priority groups or assets; practical steps; potential responsible stakeholder "
-    "roles; indicative timeframe; resources or data needed; measurable monitoring "
-    "indicators; and safeguards/dependencies. Distinguish supplied data from "
-    "interpretation. Do not invent local facts, budgets, named organizations, "
-    "or citations. State that the records are simulated and identify what must "
-    "be validated locally."
+    "roles; indicative planning timeframe; resources or data needed; and measurable "
+    "monitoring indicators. For every indicator specify baseline (or state 'to be "
+    "established'), target-setting approach, measurement method, and monitoring "
+    "frequency. Include key safeguards and dependencies. Do not describe scores "
+    "as probabilities or likelihoods of flooding. Do not present proposed community "
+    "communication as an existing or live early-warning service. Do not recommend "
+    "DIY barriers, berms, embankments, channel works, or other structural measures; "
+    "if a structural option is discussed, make qualified engineering assessment, "
+    "authority approval, and downstream-impact assessment mandatory. Do not invent "
+    "local facts, budgets, named organizations, or citations. State that records "
+    "are simulated and identify what must be validated locally."
 )
 
 task = st.text_area(
     "Planning question",
     value=default_task,
-    height=210,
-    help="You can refine the question. Evidence and safety safeguards remain in force.",
+    height=250,
+    help="You can refine the question. Evidence, engineering, and operational safeguards remain in force.",
 )
 
 with st.expander("Data and methodology supplied to the AI"):
@@ -88,7 +98,8 @@ if st.button("Generate structured resilience plan", type="primary"):
                 st.markdown(response)
                 st.caption(
                     "AI-generated advisory output. All community records are simulated. "
-                    "No citations or local evidence have been independently verified."
+                    "No live hazard or warning feeds are connected. No citations or "
+                    "local evidence have been independently verified."
                 )
             except Exception as exc:
                 st.error(f"AI service unavailable: {exc}")
