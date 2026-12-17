@@ -1,39 +1,53 @@
 # Project Status — FloodResilience AI v2.0
 
-## Current milestone: RAG Foundation 1.0 (AI Advisor 2.2 baseline)
+## Current state
 
-**Completed**
-- Central configuration, validated sample-data loader and deterministic prototype risk engine.
-- Groq API client with blank-prompt validation and response capacity for structured advisory plans.
-- Versioned AI instruction with safeguards against probability misinterpretation, fabricated citations, invented local facts, and unsupported operational claims.
-- AI Resilience Advisor page with selected-community screening metrics, methodology context, simulated-data notice, and structured five-intervention planning prompt.
-- Advisor 2.2 safeguards for structural interventions, downstream impacts, proposed versus operational early warning, and indicator baselines/targets/method/frequency.
-- Executive dashboard refactored to use shared cached data preparation.
-- Shared presentation helpers and data service.
-- Streamlit pages for Geographic Intelligence, Risk Assessment, AI Resilience Advisor, Data Explorer and Methodology.
-- Geographic page withholds maps until authoritative boundaries and verified coordinates are integrated.
-- Technical documentation and automated tests for rendering, filtering, AI integration behavior, and governance safeguards.
-- RAG Foundation 1.0: local TXT/Markdown ingestion, optional page-aware PDF ingestion, provenance-preserving chunking, a lazy Sentence Transformers adapter, NumPy cosine-similarity retrieval, and offline retrieval tests.
-- RAG architecture and knowledge-base governance policies documenting source verification, copyright, evidence traceability, and retrieval limitations.
-- GitHub Actions run #46 passed: 52 tests.
+**RAG Foundation 1.18 — Streamlit Evidence Integration is merged into `main`.**
 
-## Current limitations
-- Current dataset contains six simulated community records from three districts only.
+The repository now contains a governed retrieval-augmented generation foundation and a separate evidence-grounded mode in the Streamlit AI Resilience Advisor. The latest GitHub Actions Python test run for the merge commit completed successfully (run #92).
+
+## Implemented capabilities
+
+- Streamlit application with Executive Dashboard, Geographic Intelligence, Risk Assessment, AI Resilience Advisor, Data Explorer, and Methodology pages.
+- Shared data loading and deterministic prototype screening calculation.
+- Groq-powered general AI planning mode, explicitly labelled as not source-grounded.
+- Governed document registry and fail-closed retrieval eligibility checks.
+- Controlled TXT, Markdown, and supported PDF ingestion with provenance and SHA-256 checksums.
+- Provenance-aware chunking and deterministic chunk identifiers.
+- Evidence records with allowlisted source metadata.
+- Grounded answer prompting with evidence labels, untrusted-evidence boundaries, and abstention instructions.
+- Integrated retrieval pipeline, persistent vector-index save/load, and embedding-identity validation.
+- Document deduplication and controlled version replacement.
+- Retrieval evaluation metrics, versioned benchmarks, regression gates, and metadata-only observability.
+- Streamlit Advisor integration that loads an existing index, displays retrieved passages and available source metadata, and abstains when evidence is unavailable.
+
+## Current knowledge-base status
+
+- The document registry currently contains a reviewed NDMA post-monsoon infrastructure assessment candidate.
+- Its reuse status is unknown, it is not archived in the repository, and it remains ineligible for retrieval.
+- No approved source corpus or production vector index is currently available.
+- Therefore, evidence-grounded mode is implemented in the application but cannot yet provide source-grounded answers from an approved corpus.
+- General AI planning remains available separately and must not be represented as evidence-grounded.
+
+## Data, methodology, and operational limitations
+
+- The demonstration dataset contains six simulated community records from three districts; it is not verified KP administrative or field data.
+- The screening formula (30% flood exposure, 40% social vulnerability, 30% essential-service need) and category thresholds are provisional and not validated as an official risk index.
 - No authoritative GIS boundary/coordinate dataset is integrated.
-- No live hazard feeds, forecasting, official warnings, emergency dispatch or operational response workflows.
-- No validated field risk index; prototype weights and thresholds remain provisional.
-- AI-generated interventions are advisory; no external source-verification or retrieval layer is connected.
-- No production database, authentication, role-based access or audit trail.
-- RAG retrieval is not yet integrated with the live AI Advisor; the current vector index is in-memory and is not persisted.
-- No curated, independently reviewed source collection has yet been loaded into the knowledge base. Ingested documents default to unverified.
+- No live rainfall, river-gauge, forecast, sensor, or official warning feeds are connected.
+- No forecasting, operational early-warning, evacuation, dispatch, rescue, or emergency-response workflow is implemented.
+- AI-generated planning content is advisory and requires human and technical review.
+- No production database, authentication, role-based access control, or institutional audit trail is implemented.
 
-## Next engineering priorities
-1. Build a curated, metadata-validated disaster-resilience knowledge collection from permitted and reviewable sources.
-2. Add persistent index build/load with reproducible embedding-model and index-version metadata.
-3. Integrate retrieved passages and source references into the Groq AI Advisor with evidence-grounding and abstention controls.
-4. Add an evidence display in Streamlit and evaluate retrieval relevance, citation traceability, and unsupported claims.
-5. Test the updated AI output in the deployed application, especially engineering safeguards and indicator measurability.
-6. Add authoritative geographic boundary and real-data ingestion only after selecting documented sources.
+## Next priorities — evidence-led, not milestone-count driven
+
+1. Run a post-merge smoke test of the hosted Streamlit application and confirm the latest deployment is serving the merged code.
+2. Curate a small, high-quality source corpus with documented provenance and permitted reuse.
+3. Build a reproducible persistent index only from registry-eligible documents.
+4. Evaluate retrieval relevance, citation traceability, abstention behavior, and unsupported claims using human-reviewed questions and relevance labels.
+5. Validate the prototype risk methodology and replace simulated records only when authoritative, documented data are available.
+6. Improve deployment reliability, usability, and demonstration materials based on observed testing.
 
 ## Release discipline
-Do not describe planned capabilities as operational. All simulated values must remain labelled. AI output is advisory and subject to human review. No citation should be represented as verified unless its source details or text have been supplied and checked.
+
+Do not describe planned capabilities as operational. Label simulated values and provisional methods. Do not represent a source as verified or eligible unless its identity, content, and permitted-use basis have been checked and recorded. Do not present AI output as official warnings or emergency instructions.
