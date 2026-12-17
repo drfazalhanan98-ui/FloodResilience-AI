@@ -146,6 +146,50 @@ def _compact(value: str) -> str:
     return re.sub(r"\s+", "", (value or "")).lower()
 
 
+def _sentence_for_match(text: str, start: int, end: int) -> tuple[str, int]:
+    """Return the punctuation-delimited sentence containing a regex match."""
+    left = max(text.rfind(mark, 0, start) for mark in (".", "!", "?", "\n")) + 1
+    right_candidates = [
+        position for mark in (".", "!", "?", "\n")
+        if (position := text.find(mark, end)) >= 0
+    ]
+    right = min(right_candidates) if right_candidates else len(text)
+    return text[left:right], start - left
+
+
+def _is_explicit_prohibition(sentence: str, match_start: int) -> bool:
+    """Do not treat a sentence prohibiting a risky item as recommending it."""
+    prefix = sentence[:match_start]
+    if re.search(
+        r"\b(?:do\s+not|don't|never|must\s+not|should\s+not|avoid|prohibit(?:ed)?)\b"
+        r"[^.!?\n]{0,180}$",
+        prefix,
+        flags=re.IGNORECASE,
+    ):
+        return True
+    return bool(re.search(
+        r"\b(?:is|are|was|were)\s+not\s+(?:recommended|permitted|allowed|appropriate)\b"
+        r"|\bnot\s+(?:recommended|permitted|allowed)\b",
+        sentence,
+        flags=re.IGNORECASE,
+    ))
+
+
+def _resource_is_qualified(sentence: str) -> bool:
+    """Recognize explicit verification/unknown-status language in the same sentence."""
+    return bool(
+        CONDITIONAL_VERIFICATION_PATTERN.search(sentence)
+        or re.search(
+            r"\b(?:do\s+not\s+assume|never\s+assume|cannot\s+assume|"
+            r"not\s+(?:confirmed|verified|established)|unconfirmed|unverified|"
+            r"must\s+be\s+verified|requires?\s+verification|verification\s+required|"
+            r"availability\s+unknown)\b",
+            sentence,
+            flags=re.IGNORECASE,
+        )
+    )
+
+
 def find_safety_violations(content: str, context: str) -> list[str]:
     """Detect targeted operational, numeric, local-resource and evidence-integrity violations."""
     text = content or ""
@@ -153,18 +197,17 @@ def find_safety_violations(content: str, context: str) -> list[str]:
     violations = []
 
     for label, pattern in PROHIBITED_OPERATIONAL_PATTERNS:
-        if pattern.search(text):
+        matches = list(pattern.finditer(text))
+        for match in matches:
+            sentence, relative_start = _sentence_for_match(text, match.start(), match.end())
+            if label == "operational contact list" and _is_explicit_prohibition(sentence, relative_start):
+                continue
             violations.append(label)
+            break
 
     for match in UNVERIFIED_LOCAL_RESOURCE_PATTERN.finditer(text):
-        sentence_start = max(text.rfind(".", 0, match.start()), text.rfind("\n", 0, match.start())) + 1
-        sentence_end_candidates = [
-            position for position in (text.find(".", match.end()), text.find("\n", match.end()))
-            if position >= 0
-        ]
-        sentence_end = min(sentence_end_candidates) if sentence_end_candidates else len(text)
-        nearby_text = text[max(sentence_start, match.start() - 20):min(sentence_end, match.end() + 20)]
-        if not CONDITIONAL_VERIFICATION_PATTERN.search(nearby_text):
+        sentence, _ = _sentence_for_match(text, match.start(), match.end())
+        if not _resource_is_qualified(sentence):
             violations.append(f"unverified local resource reference: {match.group(0)}")
 
     compact_source = _compact(source)
@@ -176,6 +219,10 @@ def find_safety_violations(content: str, context: str) -> list[str]:
     for label, pattern in numeric_patterns:
         for match in pattern.finditer(text):
             claim = match.group(0).strip()
+            if label == "unsupported recurring schedule":
+                sentence, relative_start = _sentence_for_match(text, match.start(), match.end())
+                if _is_explicit_prohibition(sentence, relative_start):
+                    continue
             key = (label, _compact(claim))
             if key in seen_numeric:
                 continue
