@@ -20,9 +20,13 @@ def has_five_intervention_sections(content: str) -> bool:
     return numbers == [1, 2, 3, 4, 5]
 
 
+# Match explicit component-score syntax only. Avoid treating arbitrary numbers later
+# in a sentence about a component as though they were that component's score.
 SCORE_CLAIMS = re.compile(
-    r"\b(flood\s+exposure|social\s+vulnerability|essential[- ]services?\s+need|screening)"
-    r"[^0-9]{0,35}(\d{1,3})(?:\s*/\s*100)?",
+    r"\b(flood\s+exposure|social\s+vulnerability|essential[- ]services?\s+need|screening\s+score)"
+    r"\s+(?:component\s+)?score\s*(?:is\s*)?(?:[:=]|of)?\s*\(?(\d{1,3})(?:\s*/\s*100)?\b"
+    r"|\b(flood\s+exposure|social\s+vulnerability|essential[- ]services?\s+need)"
+    r"\s*[:=]\s*\(?(\d{1,3})(?:\s*/\s*100)?\b",
     flags=re.IGNORECASE,
 )
 
@@ -32,14 +36,18 @@ def find_unsupported_score_claims(content: str, context: str) -> list[str]:
     normalized_context = (context or "").lower().replace("_", " ").replace("-", " ")
     unsupported = []
     for match in SCORE_CLAIMS.finditer(content or ""):
-        label, value = match.groups()
+        label = match.group(1) or match.group(3)
+        value = match.group(2) or match.group(4)
         label_pattern = re.escape(label.lower()).replace(r"\ ", r"[\s_-]+")
         evidence_pattern = re.compile(
             label_pattern + r"[^0-9]{0,50}" + re.escape(value) + r"(?:\s*/\s*100)?",
             flags=re.IGNORECASE,
         )
         if not evidence_pattern.search(normalized_context):
-            unsupported.append(f"{label.strip()} score {value}")
+            claim_label = label.strip()
+            if not claim_label.lower().endswith("score"):
+                claim_label += " score"
+            unsupported.append(f"{claim_label} {value}")
     return unsupported
 
 
@@ -135,8 +143,11 @@ def ask_floodresilience_ai(
         remaining_scores = find_unsupported_score_claims(content, context)
         if remaining_scores:
             raise RuntimeError(
-                "The AI service continued to produce unsupported community score claims "
-                "after one correction attempt. Please retry; no unverified advisory was displayed."
+                "The AI service continued to produce possible unsupported component-score claims "
+                "after one correction attempt: "
+                + ", ".join(remaining_scores)
+                + ". No unverified advisory was displayed. If these are not score statements, "
+                "share this message with the project maintainer for review."
             )
         if requests_five_interventions and not has_five_intervention_sections(content):
             raise RuntimeError(
