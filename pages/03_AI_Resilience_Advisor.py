@@ -167,9 +167,15 @@ if st.button("Generate resilience advisory", type="primary"):
                 )
             else:
                 with st.spinner("Retrieving source evidence and generating a grounded answer with Groq..."):
+                    grounded_question = (
+                        f"Planning question:\\n{task}\\n\\n"
+                        "Selected community profile context (simulated demonstration data; "
+                        "not source evidence):\\n"
+                        f"{context}"
+                    )
                     result = generate_grounded_answer(
                         pipeline,
-                        task,
+                        grounded_question,
                         model=DEFAULT_GROQ_MODEL,
                     )
                 if not result.evidence_records:
