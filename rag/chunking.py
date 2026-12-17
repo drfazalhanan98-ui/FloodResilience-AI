@@ -7,7 +7,7 @@ def chunk_document(document: Document, chunk_size: int = 900, overlap: int = 120
         raise ValueError("chunk_size must be greater than zero.")
     if overlap < 0 or overlap >= chunk_size:
         raise ValueError("overlap must be non-negative and smaller than chunk_size.")
-    text = re.sub(r"\\s+", " ", document.text).strip()
+    text = re.sub(r"\s+", " ", document.text).strip()
     if not text:
         return []
     result, start, index = [], 0, 0
