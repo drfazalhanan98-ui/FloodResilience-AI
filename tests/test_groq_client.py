@@ -458,3 +458,42 @@ def test_correction_prompt_removes_unverified_assets_and_recurring_schedules(mon
     assert "open field" not in result.lower()
     assert FakeCompletions.calls == 2
 
+
+
+def test_context_aware_validator_ignores_explicit_safety_prohibitions_and_verification():
+    safe = (
+        "Do not recommend or maintain operational contact lists. "
+        "Do not assume local schools exist; their availability requires field verification. "
+        "Never invent quarterly monitoring schedules; review cadence must be locally determined."
+    )
+    assert groq_client.find_safety_violations(safe, "") == []
+
+
+def test_context_aware_validator_still_rejects_unsafe_contact_lists_resources_and_schedules():
+    unsafe = (
+        "Maintain operational contact lists for residents. "
+        "Distribute materials through local schools. "
+        "Review progress quarterly."
+    )
+    violations = groq_client.find_safety_violations(unsafe, "")
+    assert "operational contact list" in violations
+    assert any("unverified local resource reference: schools" in item for item in violations)
+    assert any("unsupported recurring schedule" in item for item in violations)
+
+
+def test_verification_language_does_not_exempt_a_different_sentence():
+    text = (
+        "Schools must be verified before use. "
+        "Distribute materials through local schools."
+    )
+    violations = groq_client.find_safety_violations(text, "")
+    assert any("unverified local resource reference: schools" in item for item in violations)
+
+
+def test_prohibition_does_not_exempt_an_unsafe_schedule_in_a_later_sentence():
+    text = (
+        "Do not invent quarterly schedules. "
+        "Review progress quarterly."
+    )
+    violations = groq_client.find_safety_violations(text, "")
+    assert any("unsupported recurring schedule" in item for item in violations)
