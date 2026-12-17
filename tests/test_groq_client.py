@@ -231,7 +231,7 @@ def test_safety_validator_rejects_community_warning_protocols_and_drills():
         "to relay official warnings."
     )
     violations = groq_client.find_safety_violations(text, "")
-    assert "information-sharing protocol or arrangement" in violations
+    assert "information-sharing arrangement" in violations
     assert "information-sharing or warning drill" in violations
     assert "trusted-contact warning relay" in violations
 
