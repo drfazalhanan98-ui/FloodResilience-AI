@@ -52,21 +52,25 @@ def find_unsupported_score_claims(content: str, context: str) -> list[str]:
     return unsupported
 
 
-# These patterns catch unsafe community warning arrangements and unsupported
-# percentage targets that the language model may generate despite its instructions.
+# Deterministic checks complement (but do not replace) the system instructions.
 PROHIBITED_OPERATIONAL_PATTERNS = [
     ("community warning or alert protocol", re.compile(
         r"\b(?:community|local|village)?\s*(?:flood[- ]?)?(?:warning|alert|notification)\s+(?:message\s+)?(?:protocol|tree|network|arrangement)\b",
         re.IGNORECASE,
     )),
-    ("information-sharing protocol or arrangement", re.compile(
-        r"\b(?:information[- ]sharing|message[- ]sharing)\s+(?:protocol|tree|network|arrangement)\b",
+    ("information-sharing arrangement", re.compile(
+        r"\b(?:information[- ]sharing|message[- ]sharing)\s+(?:protocol|tree|network|arrangement|group|channel|system)\b",
         re.IGNORECASE,
     )),
-    ("information-sharing or warning drill", re.compile(
-        r"\b(?:information[- ]sharing|warning|alert|notification|message[- ]sharing)\s+drills?\b",
+    ("warning or information-sharing drill", re.compile(
+        r"\b(?:information[- ]sharing|warning|alert|notification|message[- ]sharing)\s+(?:drills?|exercises?)\b",
         re.IGNORECASE,
     )),
+    ("operational rescue or evacuation planning", re.compile(
+        r"\b(?:basic\s+)?rescue\b|\b(?:safe\s+)?evacuation\s+planning\b|\bemergency\s+communication\b",
+        re.IGNORECASE,
+    )),
+    ("operational contact list", re.compile(r"\bcontact\s+lists?\b", re.IGNORECASE)),
     ("community warning relay or volunteer alert service", re.compile(
         r"\b(?:volunteer\s+alert\s+service|community\s+(?:warning|alert)\s+relay|relay\s+(?:official\s+)?warnings?)\b",
         re.IGNORECASE,
@@ -75,26 +79,118 @@ PROHIBITED_OPERATIONAL_PATTERNS = [
         r"\btrusted\s+contacts?\b.{0,100}\b(?:warnings?|alerts?|updates)\b|\b(?:warnings?|alerts?|updates)\b.{0,100}\btrusted\s+contacts?\b",
         re.IGNORECASE,
     )),
+    ("community emergency-response training", re.compile(
+        r"\b(?:community[- ]based\s+)?(?:emergency\s+response|rescue)\s+training\b",
+        re.IGNORECASE,
+    )),
 ]
 
+UNVERIFIED_LOCAL_RESOURCE_PATTERN = re.compile(
+    r"\b(?:local\s+)?(?:schools?|markets?|mosques?|health\s+(?:facilit(?:y|ies)|posts?)|"
+    r"community\s+cent(?:er|re)s?|NGOs?|volunteer\s+groups?|mobile\s+networks?|"
+    r"community\s+notice\s+boards?|WhatsApp\s+groups?)\b",
+    re.IGNORECASE,
+)
+CONDITIONAL_VERIFICATION_PATTERN = re.compile(
+    r"\b(?:if\s+(?:present|available|verified|confirmed|authorized)|where\s+.{0,35}\bexists?|"
+    r"subject\s+to\s+(?:local\s+)?verification|after\s+(?:local\s+)?verification|"
+    r"only\s+if\s+(?:verified|confirmed|available|authorized)|availability\s+must\s+be\s+verified)\b",
+    re.IGNORECASE,
+)
+
 UNSUPPORTED_PERCENTAGE_PATTERN = re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*%")
+NUMERIC_TARGET_PATTERNS = [
+    ("numeric target or performance commitment", re.compile(
+        r"\b(?:target|aim|goal|minimum|at\s+least|no\s+fewer\s+than|coverage|increase|"
+        r"decrease|improvement|growth|reach|achieve|complete)\b[^.!?\n]{0,100}"
+        r"(?<![\w.])\d+(?:\.\d+)?(?:\s*%|\s+(?:households?|famil(?:y|ies)|participants?|"
+        r"people|members?|forums?|meetings?|workshops?|updates?|visits?|volunteers?|"
+        r"facilities|schools?|train(?:ed|ees)?))?",
+        re.IGNORECASE,
+    )),
+    ("unsupported numeric count", re.compile(
+        r"(?<![\w.])\d+(?:\.\d+)?\s+(?:households?|famil(?:y|ies)|participants?|people|"
+        r"members?|forums?|meetings?|workshops?|updates?|visits?|volunteers?|facilities|"
+        r"schools?|train(?:ed|ees)?)\b",
+        re.IGNORECASE,
+    )),
+    ("unsupported recurring schedule", re.compile(
+        r"\b(?:once|twice|three\s+times|four\s+times|\d+\s+times?)\s+(?:per|a)\s+"
+        r"(?:day|week|month|quarter|year)\b|\b(?:weekly|monthly|quarterly|semi[- ]annual(?:ly)?|annually)\b",
+        re.IGNORECASE,
+    )),
+    ("unsupported numeric ratio", re.compile(r"(?<![\w.])\d+\s*:\s*\d+(?![\w.])")),
+]
+
+UNSUPPORTED_EVIDENCE_CLAIM_PATTERN = re.compile(
+    r"\b(?:scores?|categories|classifications)\b.{0,100}\b"
+    r"(?:taken\s+verbatim|derived\s+from|calculated\s+from|obtained\s+from)\b"
+    r".{0,80}\b(?:supplied|provided|selected|simulated)\s+(?:data|dataset|context)\b",
+    re.IGNORECASE,
+)
+DISPLAYED_SCORE_VALUE_PATTERN = re.compile(
+    r"\b(?:screening\s+)?score\b[^.\n]{0,35}\b\d{1,3}(?:\s*/\s*100)?\b",
+    re.IGNORECASE,
+)
+DISPLAYED_CATEGORY_PATTERN = re.compile(
+    r"\b(?:screening\s+)?categor(?:y|ies)\b[^.\n]{0,35}\b(?:low|moderate|medium|high|very\s+high)\b",
+    re.IGNORECASE,
+)
+
+
+def _compact(value: str) -> str:
+    return re.sub(r"\s+", "", (value or "")).lower()
 
 
 def find_safety_violations(content: str, context: str) -> list[str]:
-    """Detect prohibited community warning mechanisms and unsupported percentages."""
-    violations = []
+    """Detect targeted operational, numeric, local-resource and evidence-integrity violations."""
     text = content or ""
+    source = context or ""
+    violations = []
+
     for label, pattern in PROHIBITED_OPERATIONAL_PATTERNS:
         if pattern.search(text):
             violations.append(label)
 
-    normalized_context = (context or "").replace(" ", "")
-    for match in UNSUPPORTED_PERCENTAGE_PATTERN.finditer(text):
-        percentage = match.group(0).replace(" ", "")
-        if percentage not in normalized_context:
-            violations.append(f"unsupported percentage claim {percentage}")
-    return violations
+    for match in UNVERIFIED_LOCAL_RESOURCE_PATTERN.finditer(text):
+        sentence_start = max(text.rfind(".", 0, match.start()), text.rfind("\n", 0, match.start())) + 1
+        sentence_end_candidates = [
+            position for position in (text.find(".", match.end()), text.find("\n", match.end()))
+            if position >= 0
+        ]
+        sentence_end = min(sentence_end_candidates) if sentence_end_candidates else len(text)
+        sentence = text[sentence_start:sentence_end]
+        if not CONDITIONAL_VERIFICATION_PATTERN.search(sentence):
+            violations.append(f"unverified local resource reference: {match.group(0)}")
 
+    compact_source = _compact(source)
+    numeric_patterns = [
+        ("unsupported percentage claim", UNSUPPORTED_PERCENTAGE_PATTERN),
+        *NUMERIC_TARGET_PATTERNS,
+    ]
+    seen_numeric = set()
+    for label, pattern in numeric_patterns:
+        for match in pattern.finditer(text):
+            claim = match.group(0).strip()
+            key = (label, _compact(claim))
+            if key in seen_numeric:
+                continue
+            seen_numeric.add(key)
+            # A number is accepted only when the complete matched claim is traceable
+            # to the selected community context. Timeframe estimates are not matched
+            # unless they are framed as targets or performance commitments.
+            if _compact(claim) not in compact_source:
+                violations.append(f"{label}: {claim}")
+
+    if UNSUPPORTED_EVIDENCE_CLAIM_PATTERN.search(text):
+        has_displayed_evidence = (
+            DISPLAYED_SCORE_VALUE_PATTERN.search(text)
+            or DISPLAYED_CATEGORY_PATTERN.search(text)
+        )
+        if not has_displayed_evidence:
+            violations.append("evidence statement claims scores/categories were reproduced but none are displayed")
+
+    return violations
 
 def _request_completion(client, model: str, user_content: str) -> str:
     """Request visible answer text while reserving fewer tokens for hidden reasoning."""
@@ -190,7 +286,12 @@ def ask_floodresilience_ai(
             "Do not design evacuation routes, independent alert systems, volunteer response "
             "teams, warning protocols, information-sharing protocols, notification trees, "
             "trusted-contact warning relays, warning/notification drills, or operational procedures. "
-            "Do not use illustrative percentage targets. Preserve all other evidence, engineering, "
+            "Do not use unsupported numeric targets, counts, ratios, or recurring schedules. "
+            "Do not recommend rescue, evacuation planning, emergency communication, contact lists, "
+            "or community emergency-response training. Mention local facilities or resources only "
+            "as conditional examples explicitly requiring verification. Do not claim scores or "
+            "categories were reproduced unless actual supplied values are displayed. "
+            "Preserve all other evidence, engineering, "
             "and safety rules."
         )
         content = _request_completion(client, model, repair_content)
