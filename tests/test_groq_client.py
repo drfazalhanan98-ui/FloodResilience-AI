@@ -431,8 +431,10 @@ def test_correction_prompt_removes_unverified_assets_and_recurring_schedules(mon
             cls.calls += 1
             if cls.calls == 2:
                 correction = kwargs["messages"][1]["content"]
-                assert "Do not invent weekly, monthly, quarterly, semi-annual, or annual monitoring cadence" in correction
-                assert "Do not name local facilities or assets" in correction
+                assert "Do not include any recurring frequency or calendar cadence" in correction
+                assert "Review cadence: to be determined after baseline assessment" in correction
+                assert "Do not mention unverified facility or resource categories" in correction
+                assert "never substitute one component's value for another" in correction
                 assert "measurement method/frequency" not in correction
                 return SimpleNamespace(
                     choices=[SimpleNamespace(message=SimpleNamespace(content=safe))]
