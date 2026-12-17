@@ -69,7 +69,7 @@ def test_changed_content_under_same_id_requires_controlled_replacement():
     with pytest.raises(ValueError, match="replace_document"):
         pipeline.index_documents([updated])
 
-    replaced = pipeline.retriever.replace_document(updated)
+    replaced = pipeline.replace_document(updated)
     assert replaced == 1
     assert pipeline.indexed_chunk_count == 1
     assert pipeline.retriever.store.document_metadata["guide-001"]["source_version"] == "1.1"
@@ -82,7 +82,7 @@ def test_replacement_requires_a_new_curator_recorded_version():
 
     pipeline.index_documents([original])
     with pytest.raises(ValueError, match="new source_version"):
-        pipeline.retriever.replace_document(changed_same_version)
+        pipeline.replace_document(changed_same_version)
     assert pipeline.indexed_chunk_count == 1
 
 
@@ -97,7 +97,7 @@ def test_replacement_rejects_ineligible_source_and_preserves_previous_version():
 
     pipeline.index_documents([original])
     with pytest.raises(ValueError, match="ineligible"):
-        pipeline.retriever.replace_document(restricted)
+        pipeline.replace_document(restricted)
 
     assert pipeline.retriever.store.document_metadata["guide-001"]["source_version"] == "1.0"
     assert pipeline.indexed_chunk_count == 1
@@ -111,7 +111,7 @@ def test_replacement_with_duplicate_content_from_another_document_is_rejected():
     pipeline.index_documents([first, second])
     duplicate = Document("guide-001", "Health clinics need continuity plans.", approved_metadata(source_version="2.0"))
     with pytest.raises(ValueError, match="duplicates the indexed document"):
-        pipeline.retriever.replace_document(duplicate)
+        pipeline.replace_document(duplicate)
 
     assert pipeline.retriever.store.document_metadata["guide-001"]["source_version"] == "1.0"
     assert pipeline.indexed_chunk_count == 2
