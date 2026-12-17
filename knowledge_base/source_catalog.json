@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "catalog_purpose": "Track candidate source portals for human review before any document is collected or added to the verified RAG corpus.",
+  "sources": [
+    {
+      "source_id": "PK-NDMA-ELIBRARY",
+      "institution": "National Disaster Management Authority (NDMA), Pakistan",
+      "portal_title": "Disaster Management e-Library",
+      "portal_url": "https://library.ndma.gov.pk/library",
+      "geographic_scope": "Pakistan",
+      "candidate_material": ["national disaster management plans", "flood and flash-flood guidelines", "contingency plans", "risk assessments", "post-event reports", "early-warning advisories"],
+      "collection_status": "not_collected",
+      "review_status": "candidate_portal",
+      "retrieval_eligible": false,
+      "review_notes": "Select individual documents; verify title, issuing body, publication date, version, document integrity, geographic relevance, and reuse terms."
+    },
+    {
+      "source_id": "PK-PDMA-KP-DOWNLOADS",
+      "institution": "Provincial Disaster Management Authority, Khyber Pakhtunkhwa",
+      "portal_title": "PDMA KP Downloads and Publications",
+      "portal_url": "https://www.pdma.gov.pk/downloads",
+      "geographic_scope": "Khyber Pakhtunkhwa, Pakistan",
+      "candidate_material": ["provincial disaster risk reduction policy", "district and provincial risk assessments", "flood impact and recovery reports", "resilience assessments", "disaster management plans"],
+      "collection_status": "not_collected",
+      "review_status": "candidate_portal",
+      "retrieval_eligible": false,
+      "review_notes": "Prioritize KP-specific material and district relevance; confirm whether each item is current or superseded."
+    },
+    {
+      "source_id": "PK-PMD-FFD-REPORTS",
+      "institution": "Pakistan Meteorological Department, Flood Forecasting Division",
+      "portal_title": "Annual Flood Reports",
+      "portal_url": "https://ffd.pmd.gov.pk/flood-reports",
+      "geographic_scope": "Pakistan river basins and flood forecasting context",
+      "candidate_material": ["annual flood reports", "hydrological summaries", "flood event documentation"],
+      "collection_status": "not_collected",
+      "review_status": "candidate_portal",
+      "retrieval_eligible": false,
+      "review_notes": "Use for historical and technical context. Do not treat historical reports as live forecasts or current warnings."
+    },
+    {
+      "source_id": "INT-UNDRR-DATA",
+      "institution": "United Nations Office for Disaster Risk Reduction (UNDRR)",
+      "portal_title": "UNDRR Data Resources and Systems",
+      "portal_url": "https://www.undrr.org/building-risk-knowledge/data",
+      "geographic_scope": "International; use Pakistan-relevant datasets and frameworks where applicable",
+      "candidate_material": ["disaster loss and damage data resources", "risk information systems", "Sendai Framework monitoring resources", "data standards and guidance"],
+      "collection_status": "not_collected",
+      "review_status": "candidate_portal",
+      "retrieval_eligible": false,
+      "review_notes": "Check country coverage, methodology, data definitions, update date, and dataset terms before use."
+    }
+  ]
+}
