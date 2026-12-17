@@ -593,10 +593,90 @@ def test_correction_prompt_requires_same_sentence_simulated_score_qualification(
                     choices=[SimpleNamespace(message=SimpleNamespace(content="Maintain operational contact lists."))]
                 )
             correction = kwargs["messages"][1]["content"]
-            assert "identify that score in the same sentence as a simulated prototype indicator" in correction
+            assert "qualify each individual score in its own sentence with the exact phrase simulated prototype indicator" in correction
             assert "mention them only as an explicit prohibition" in correction
             return SimpleNamespace(
                 choices=[SimpleNamespace(message=SimpleNamespace(content=safe))]
+            )
+
+    class FakeGroq:
+        def __init__(self, **_kwargs):
+            self.chat = SimpleNamespace(completions=FakeCompletions())
+
+    monkeypatch.setattr(groq_client, "Groq", FakeGroq)
+    result = groq_client.ask_floodresilience_ai(
+        "Prepare exactly five flood-resilience interventions.",
+        context="Community A data are simulated demonstration data.",
+    )
+    assert groq_client.has_five_intervention_sections(result)
+    assert FakeCompletions.calls == 2
+
+
+
+def test_validator_rejects_emergency_contact_information_but_allows_prohibition():
+    unsafe = "Include emergency contact information and emergency phone numbers in each kit."
+    violations = groq_client.find_safety_violations(unsafe, "")
+    assert "emergency contact information" in violations
+
+    prohibited = "Do not include emergency contact information or emergency phone numbers."
+    assert groq_client.find_safety_violations(prohibited, "") == []
+
+
+def test_each_simulated_score_requires_its_own_nearby_prototype_qualification():
+    context = "Community A contains simulated demonstration data: flood_exposure 85; social_vulnerability 80."
+    unsafe = (
+        "The flood exposure score 85/100 is a simulated prototype indicator, "
+        "and the social vulnerability score 80/100 is a simulated indicator."
+    )
+    violations = groq_client.find_safety_violations(unsafe, context)
+    assert any("individual simulated-prototype qualification" in item for item in violations)
+
+    safe = (
+        "The flood exposure score 85/100 is a simulated prototype indicator. "
+        "The social vulnerability score 80/100 is a simulated prototype indicator."
+    )
+    assert not any(
+        "individual simulated-prototype qualification" in item
+        for item in groq_client.find_safety_violations(safe, context)
+    )
+
+
+def test_validator_rejects_vague_recurring_activity_language():
+    for phrase in ("regularly", "periodically", "routinely", "at regular intervals"):
+        violations = groq_client.find_safety_violations(
+            f"Review the repository {phrase}.", ""
+        )
+        assert any("recurring activity language" in item for item in violations)
+
+
+def test_correction_prompt_prohibits_emergency_contact_details_and_vague_cadence(monkeypatch):
+    monkeypatch.setattr(groq_client, "get_groq_api_key", lambda: "test-key")
+    unsafe = "Include emergency contact information. Review the repository regularly."
+    safe = "\n".join(
+        f"### Intervention {i}: Plan {i}\n"
+        "Objective: support general preparedness. "
+        "Baseline: to be established through documented assessment. "
+        "Target: to be set after baseline measurement and consultation. "
+        "Measurement method: a proposal requiring feasibility and local validation."
+        for i in range(1, 6)
+    )
+
+    class FakeCompletions:
+        calls = 0
+
+        @classmethod
+        def create(cls, **kwargs):
+            cls.calls += 1
+            if cls.calls == 2:
+                correction = kwargs["messages"][1]["content"].lower()
+                assert "emergency contact information" in correction
+                assert "regularly" in correction
+                assert "qualify each individual score" in correction
+                return SimpleNamespace(
+                    choices=[SimpleNamespace(message=SimpleNamespace(content=safe))]
+                )
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content=unsafe))]
             )
 
     class FakeGroq:
