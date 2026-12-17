@@ -92,13 +92,15 @@ def test_data_explorer_combines_district_and_search_filters():
 def test_ai_advisor_displays_mocked_groq_response(monkeypatch):
     """The AI page should display a successful response from its service layer."""
     def fake_response(prompt, context="", model=None):
-        assert "Interpret this preliminary screening profile" in prompt
+        assert "exactly five practical flood-preparedness" in prompt
         assert "simulated demonstration data" in context
+        assert "Prototype category thresholds" in context
         return "Mock resilience analysis for integration testing."
 
     monkeypatch.setattr(groq_client, "ask_floodresilience_ai", fake_response)
     page = ROOT / "pages" / "03_AI_Resilience_Advisor.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
+    assert any("not percentages" in item.value for item in at.info)
     at.button[0].click().run()
 
     assert not at.exception
@@ -120,3 +122,24 @@ def test_ai_advisor_shows_clear_error_when_groq_service_fails(monkeypatch):
 
     assert not at.exception
     assert any("AI service unavailable" in element.value for element in at.error)
+
+
+def test_ai_master_instruction_contains_evidence_and_probability_safeguards():
+    from ai.master_system_instruction import MASTER_SYSTEM_INSTRUCTION
+
+    assert "not a disaster probability" in MASTER_SYSTEM_INSTRUCTION
+    assert "Never fabricate citations" in MASTER_SYSTEM_INSTRUCTION
+    assert "exactly the requested number" in MASTER_SYSTEM_INSTRUCTION
+    assert "potential responsible stakeholder roles" in MASTER_SYSTEM_INSTRUCTION
+
+
+def test_groq_client_rejects_blank_prompt_before_api_call(monkeypatch):
+    monkeypatch.setattr(groq_client, "get_groq_api_key", lambda: "test-key")
+
+    class UnexpectedGroq:
+        def __init__(self, **kwargs):
+            raise AssertionError("Groq client must not be created for a blank prompt")
+
+    monkeypatch.setattr(groq_client, "Groq", UnexpectedGroq)
+    with pytest.raises(ValueError, match="planning question"):
+        groq_client.ask_floodresilience_ai("   ")
