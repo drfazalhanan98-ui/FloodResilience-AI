@@ -8,6 +8,10 @@ from ai.master_system_instruction import MASTER_SYSTEM_INSTRUCTION
 from config import DEFAULT_GROQ_MODEL, get_groq_api_key
 
 
+# Displayed in the Streamlit advisor so the deployed validator can be identified.
+VALIDATOR_BUILD_ID = "FR-VALIDATOR-2026-12-18-A"
+
+
 INTERVENTION_HEADINGS = re.compile(
     r"^###\s+Intervention\s+([1-5])\s*:",
     flags=re.IGNORECASE | re.MULTILINE,
