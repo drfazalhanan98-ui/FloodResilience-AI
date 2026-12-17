@@ -1,8 +1,14 @@
+import os
+from pathlib import Path
+
 import streamlit as st
 
 from ai.groq_client import ask_floodresilience_ai
 from components.common import page_footer, page_header, simulated_data_notice
+from config import BASE_DIR, DEFAULT_GROQ_MODEL
 from core.data_service import load_dashboard_data
+from rag.app_integration import load_advisor_pipeline
+from rag.generation import generate_grounded_answer
 
 st.set_page_config(
     page_title="AI Resilience Advisor | FloodResilience AI",
@@ -81,25 +87,137 @@ task = st.text_area(
     "Planning question",
     value=default_task,
     height=250,
-    help="You can refine the question. Evidence, engineering, and operational safeguards remain in force.",
+    help="Refine the question while retaining evidence, engineering, and operational safeguards.",
+)
+
+mode = st.radio(
+    "Choose the advisor mode",
+    [
+        "Evidence-grounded (verified knowledge base)",
+        "General AI planning (not source-grounded)",
+    ],
+    index=0,
+    help=(
+        "Evidence-grounded mode answers only from passages retrieved from the "
+        "curated knowledge base. General AI planning uses Groq without retrieved "
+        "source evidence and must not be treated as a sourced research answer."
+    ),
 )
 
 with st.expander("Data and methodology supplied to the AI"):
     st.text(context)
 
-if st.button("Generate structured resilience plan", type="primary"):
+with st.expander("Knowledge-base status"):
+    configured_index = st.secrets.get("RAG_INDEX_PATH", "") if hasattr(st, "secrets") else ""
+    index_path = Path(
+        configured_index
+        or os.getenv("RAG_INDEX_PATH")
+        or (BASE_DIR / "knowledge_base" / "vector_index.npz")
+    )
+    st.write(f"Configured vector index: `{index_path}`")
+    if index_path.is_file():
+        st.success("A vector-index file is present. Its embedding identity and contents will be validated when loaded.")
+    else:
+        st.warning(
+            "No persistent vector index is configured. The verified knowledge base "
+            "is not yet available to this deployment; evidence-grounded generation "
+            "will remain disabled until an eligible corpus is curated and indexed."
+        )
+    st.caption(
+        "A document is eligible only after verification, permitted reuse status, "
+        "reviewer identity, review date, and permission evidence are recorded."
+    )
+
+
+@st.cache_resource(show_spinner=False)
+def get_cached_pipeline(path: str, model_name: str, model_revision: str):
+    return load_advisor_pipeline(
+        path,
+        model_name=model_name,
+        model_revision=model_revision,
+    )
+
+
+if st.button("Generate resilience advisory", type="primary"):
     if not task.strip():
         st.warning("Enter a planning question before generating an analysis.")
+    elif mode == "Evidence-grounded (verified knowledge base)":
+        configured_model = st.secrets.get(
+            "RAG_EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
+        )
+        configured_revision = st.secrets.get("RAG_EMBEDDING_REVISION", "unspecified")
+        try:
+            with st.spinner("Loading and validating the curated knowledge base..."):
+                pipeline = get_cached_pipeline(
+                    str(index_path), configured_model, configured_revision
+                )
+            if pipeline.indexed_chunk_count == 0:
+                st.warning(
+                    "The configured index contains no retrievable passages. "
+                    "No AI answer was generated. Add eligible, reviewed source "
+                    "documents and rebuild the index before asking for an evidence-grounded answer."
+                )
+            else:
+                with st.spinner("Retrieving source evidence and generating a grounded answer with Groq..."):
+                    result = generate_grounded_answer(
+                        pipeline,
+                        task,
+                        model=DEFAULT_GROQ_MODEL,
+                    )
+                if not result.evidence_records:
+                    st.warning(
+                        "No suitable evidence was retrieved for this question. "
+                        "The system has abstained rather than generating an unsupported answer."
+                    )
+                else:
+                    st.markdown("### Evidence-grounded resilience advisory")
+                    st.markdown(result.answer)
+                    st.markdown("#### Retrieved source evidence")
+                    for number, evidence in enumerate(result.evidence_records, start=1):
+                        source = evidence.get("source", {})
+                        title = source.get("title") or "Source title not recorded"
+                        issuer = source.get("issuing_organization") or "Issuing organization not recorded"
+                        page_number = source.get("page_number")
+                        label = f"[E{number}] {title}"
+                        with st.expander(label):
+                            st.write(f"**Issuing organization:** {issuer}")
+                            if source.get("publication_year") is not None:
+                                st.write(f"**Publication year:** {source['publication_year']}")
+                            if page_number is not None:
+                                st.write(f"**Page:** {page_number}")
+                            if source.get("document_type"):
+                                st.write(f"**Document type:** {source['document_type']}")
+                            if source.get("geographic_relevance"):
+                                st.write(f"**Geographic relevance:** {source['geographic_relevance']}")
+                            if source.get("verification_status"):
+                                st.write(f"**Verification status:** {source['verification_status']}")
+                            if source.get("license_status"):
+                                st.write(f"**Reuse status:** {source['license_status']}")
+                            if source.get("source_url"):
+                                st.markdown(f"[Open source document]({source['source_url']})")
+                            st.markdown("**Retrieved passage**")
+                            st.write(evidence["text"])
+                    st.caption(
+                        "Evidence labels refer only to the passages displayed above. "
+                        "Retrieval similarity is a ranking signal, not a probability or proof of correctness."
+                    )
+        except FileNotFoundError:
+            st.error(
+                "Evidence-grounded mode is unavailable because no vector index was found. "
+                "The application has not substituted general AI knowledge for missing sources."
+            )
+        except Exception as exc:
+            st.error(f"Unable to load or use the evidence knowledge base: {exc}")
     else:
-        with st.spinner("Generating a structured advisory plan with Groq..."):
+        with st.spinner("Generating clearly labelled general planning guidance with Groq..."):
             try:
                 response = ask_floodresilience_ai(task, context=context)
-                st.markdown("### AI-generated resilience advisory")
+                st.markdown("### General AI planning guidance — not source-grounded")
                 st.markdown(response)
-                st.caption(
-                    "AI-generated advisory output. All community records are simulated. "
-                    "No live hazard or warning feeds are connected. No citations or "
-                    "local evidence have been independently verified."
+                st.warning(
+                    "This response was generated without retrieved source documents. "
+                    "It is not a literature-based or evidence-cited answer. Verify "
+                    "all factual claims, local conditions, and recommendations independently."
                 )
             except Exception as exc:
                 st.error(f"AI service unavailable: {exc}")
