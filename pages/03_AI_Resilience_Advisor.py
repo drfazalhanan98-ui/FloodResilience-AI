@@ -3,7 +3,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from ai.groq_client import ask_floodresilience_ai
+from ai.groq_client import VALIDATOR_BUILD_ID, ask_floodresilience_ai
 from components.common import page_footer, page_header, simulated_data_notice
 from config import BASE_DIR, DEFAULT_GROQ_MODEL
 from core.data_service import load_dashboard_data
@@ -31,6 +31,7 @@ page_header(
     "Structured, AI-assisted interpretation and community resilience planning",
 )
 simulated_data_notice()
+st.caption(f"Runtime safety validator: `{VALIDATOR_BUILD_ID}`")
 
 try:
     data = load_dashboard_data()
