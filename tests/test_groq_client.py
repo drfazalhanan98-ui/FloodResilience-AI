@@ -298,9 +298,15 @@ def test_validator_rejects_numeric_targets_counts_and_recurring_schedules():
     assert any("recurring schedule" in item for item in violations)
 
 
-def test_validator_allows_planning_timeframes_not_framed_as_targets():
+def test_validator_rejects_unsupported_planning_timeframes_but_accepts_verified_context():
     text = "Planning: 1–2 weeks; implementation: 4–6 weeks."
-    assert groq_client.find_safety_violations(text, "") == []
+    violations = groq_client.find_safety_violations(text, "")
+    assert sum("unsupported implementation timeframe" in item for item in violations) == 2
+
+    supported = "The approved project plan specifies a duration of 2 weeks."
+    assert groq_client.find_safety_violations(
+        supported, "Approved project duration: 2 weeks."
+    ) == []
 
 
 def test_validator_rejects_operational_rescue_evacuation_and_contact_items():
@@ -498,3 +504,54 @@ def test_prohibition_does_not_exempt_an_unsafe_schedule_in_a_later_sentence():
     )
     violations = groq_client.find_safety_violations(text, "")
     assert any("unsupported recurring schedule" in item for item in violations)
+
+
+def test_validator_rejects_unsupported_implementation_durations():
+    text = "Planning and preparation: 2–4 weeks. Workshop delivery: 1 day."
+    violations = groq_client.find_safety_violations(text, "")
+    assert any("unsupported implementation timeframe" in item for item in violations)
+
+
+def test_validator_accepts_duration_explicitly_supplied_in_context():
+    text = "The approved project plan specifies a duration of 2 weeks."
+    assert not any(
+        "unsupported implementation timeframe" in item
+        for item in groq_client.find_safety_violations(
+            text, "Approved project duration: 2 weeks."
+        )
+    )
+
+
+def test_simulated_component_score_requires_same_sentence_qualification():
+    unqualified = "Explain the community's flood exposure score (85/100)."
+    qualified = "The flood exposure score (85/100) is a simulated prototype indicator, not a verified local measurement."
+    context = "Community A data are simulated demonstration data; flood_exposure: 85."
+    violations = groq_client.find_safety_violations(unqualified, context)
+    assert any("simulated score lacks same-sentence qualification" in item for item in violations)
+    qualified_violations = groq_client.find_safety_violations(qualified, context)
+    assert not any("simulated score lacks same-sentence qualification" in item for item in qualified_violations)
+
+
+def test_master_instruction_omits_unsupported_planning_timeframes():
+    from ai.master_system_instruction import MASTER_SYSTEM_INSTRUCTION
+
+    instruction = MASTER_SYSTEM_INSTRUCTION.lower()
+    assert "do not provide implementation durations, date ranges, deadlines" in instruction
+    assert "omit timeframes, durations, deadlines, and delivery schedules" in instruction
+    assert "clearly labelled planning timeframe" not in instruction
+
+
+def test_monitoring_methods_are_proposals_not_assumed_existing_resources():
+    from ai.master_system_instruction import MASTER_SYSTEM_INSTRUCTION
+
+    instruction = MASTER_SYSTEM_INSTRUCTION.lower()
+    assert "possible measurement method clearly labelled as a proposal" in instruction
+    assert "do not imply that registers, surveys, follow-up visits" in instruction
+
+
+def test_stakeholder_roles_require_local_confirmation():
+    from ai.master_system_instruction import MASTER_SYSTEM_INSTRUCTION
+
+    instruction = MASTER_SYSTEM_INSTRUCTION.lower()
+    assert "existence, willingness, authority, and capacity are confirmed" in instruction
+    assert "do not imply that local leaders, volunteers, teachers" in instruction
