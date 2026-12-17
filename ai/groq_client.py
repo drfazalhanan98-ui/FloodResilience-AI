@@ -20,6 +20,29 @@ def has_five_intervention_sections(content: str) -> bool:
     return numbers == [1, 2, 3, 4, 5]
 
 
+SCORE_CLAIMS = re.compile(
+    r"\b(flood\s+exposure|social\s+vulnerability|essential[- ]services?\s+need|screening)"
+    r"[^0-9]{0,35}(\d{1,3})(?:\s*/\s*100)?",
+    flags=re.IGNORECASE,
+)
+
+
+def find_unsupported_score_claims(content: str, context: str) -> list[str]:
+    """Find named component scores that cannot be matched to the supplied context."""
+    normalized_context = (context or "").lower().replace("_", " ").replace("-", " ")
+    unsupported = []
+    for match in SCORE_CLAIMS.finditer(content or ""):
+        label, value = match.groups()
+        label_pattern = re.escape(label.lower()).replace(r"\ ", r"[\s_-]+")
+        evidence_pattern = re.compile(
+            label_pattern + r"[^0-9]{0,50}" + re.escape(value) + r"(?:\s*/\s*100)?",
+            flags=re.IGNORECASE,
+        )
+        if not evidence_pattern.search(normalized_context):
+            unsupported.append(f"{label.strip()} score {value}")
+    return unsupported
+
+
 def _request_completion(client, model: str, user_content: str) -> str:
     response = client.chat.completions.create(
         model=model,
@@ -64,23 +87,46 @@ def ask_floodresilience_ai(
         "exactly five" in user_prompt.lower()
         and "intervention" in user_prompt.lower()
     )
-    if requests_five_interventions and not has_five_intervention_sections(content):
+    unsupported_scores = find_unsupported_score_claims(content, context)
+    missing_interventions = requests_five_interventions and not has_five_intervention_sections(content)
+
+    if unsupported_scores or missing_interventions:
+        repair_reasons = []
+        if unsupported_scores:
+            repair_reasons.append(
+                "Remove or correct component-score claims not explicitly supported by "
+                "the selected community's supplied context: " + ", ".join(unsupported_scores) + "."
+            )
+        if missing_interventions:
+            repair_reasons.append(
+                "Include exactly five separate Markdown headings, in this order: "
+                "'### Intervention 1: [title]' through '### Intervention 5: [title]'. "
+                "Under every heading provide objective/rationale, priority groups/assets, "
+                "steps, potential stakeholder roles, clearly labelled planning timeframe, "
+                "resources/data needed, monitoring indicator with baseline status and "
+                "target-setting method, measurement method/frequency, and safeguards."
+            )
         repair_content = (
             application_context
-            + "\n\nOUTPUT-COMPLETENESS CORRECTION:\n"
-            "Your previous draft failed the required structure. Rewrite the full answer, "
-            "not an explanation of the failure. Include exactly these five separate "
-            "Markdown headings, in this order: "
-            "'### Intervention 1: [title]' through '### Intervention 5: [title]'. "
-            "Under every heading provide objective/rationale, priority groups/assets, "
-            "steps, potential stakeholder roles, clearly labelled planning timeframe, "
-            "resources/data needed, monitoring indicator with baseline status and "
-            "target-setting method, measurement method/frequency, and safeguards. "
-            "Do not omit the interventions. Preserve all evidence, numerical, and "
-            "operational safety rules. Do not invent values to fill missing data."
+            + "\n\nFACTUAL-INTEGRITY CORRECTION:\n"
+            "Rewrite the complete answer, not an explanation of the failure. "
+            + " ".join(repair_reasons)
+            + " Do not invent values to fill missing data. Treat all unconfirmed local "
+            "facilities, organizations, communication channels, routes, shelters, and "
+            "resources as unknown; use conditional examples marked for field verification. "
+            "Do not design evacuation routes, independent alert systems, volunteer response "
+            "teams, warning protocols, or operational procedures. Preserve all other "
+            "evidence, engineering, and safety rules."
         )
         content = _request_completion(client, model, repair_content)
-        if not has_five_intervention_sections(content):
+
+        remaining_scores = find_unsupported_score_claims(content, context)
+        if remaining_scores:
+            raise RuntimeError(
+                "The AI service continued to produce unsupported community score claims "
+                "after one correction attempt. Please retry; no unverified advisory was displayed."
+            )
+        if requests_five_interventions and not has_five_intervention_sections(content):
             raise RuntimeError(
                 "The AI service did not produce all five required intervention sections "
                 "after one correction attempt. Please retry; no incomplete advisory was displayed."

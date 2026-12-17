@@ -66,7 +66,7 @@ def test_five_intervention_request_is_retried_when_sections_are_missing(monkeypa
         def create(cls, **kwargs):
             cls.calls += 1
             if cls.calls == 2:
-                assert "OUTPUT-COMPLETENESS CORRECTION" in kwargs["messages"][1]["content"]
+                assert "FACTUAL-INTEGRITY CORRECTION" in kwargs["messages"][1]["content"]
             return SimpleNamespace(
                 choices=[SimpleNamespace(message=SimpleNamespace(content=outputs[cls.calls - 1]))]
             )
@@ -109,3 +109,74 @@ def test_intervention_heading_validator_requires_exact_order():
     invalid = "\n".join(f"### Intervention {i}: Plan {i}" for i in [1, 2, 2, 4, 5])
     assert groq_client.has_five_intervention_sections(valid)
     assert not groq_client.has_five_intervention_sections(invalid)
+
+
+
+def test_component_score_must_match_selected_community_context():
+    unsupported = groq_client.find_unsupported_score_claims(
+        "Flood exposure score (85/100); social vulnerability score 80/100.",
+        "Selected community: Community A; flood_exposure: 70; social_vulnerability: 80",
+    )
+    assert unsupported == ["Flood exposure score 85"]
+
+
+def test_component_score_is_accepted_when_label_and_value_match_context():
+    unsupported = groq_client.find_unsupported_score_claims(
+        "Flood exposure score (85/100).",
+        "Selected community: Community A; flood_exposure: 85",
+    )
+    assert unsupported == []
+
+
+def test_unsupported_component_score_triggers_correction(monkeypatch):
+    monkeypatch.setattr(groq_client, "get_groq_api_key", lambda: "test-key")
+    outputs = [
+        "Flood exposure score: 85/100.",
+        "Flood exposure score: not supplied; verify through assessment.",
+    ]
+
+    class FakeCompletions:
+        calls = 0
+
+        @classmethod
+        def create(cls, **kwargs):
+            cls.calls += 1
+            if cls.calls == 2:
+                assert "Remove or correct component-score claims" in kwargs["messages"][1]["content"]
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content=outputs[cls.calls - 1]))]
+            )
+
+    class FakeGroq:
+        def __init__(self, **_kwargs):
+            self.chat = SimpleNamespace(completions=FakeCompletions())
+
+    monkeypatch.setattr(groq_client, "Groq", FakeGroq)
+    result = groq_client.ask_floodresilience_ai(
+        "Summarize Community A screening results.",
+        context="Selected community: Community A; flood_exposure: 70",
+    )
+    assert "not supplied" in result
+    assert FakeCompletions.calls == 2
+
+
+def test_unsupported_component_score_fails_closed_after_correction(monkeypatch):
+    monkeypatch.setattr(groq_client, "get_groq_api_key", lambda: "test-key")
+
+    class FakeCompletions:
+        @staticmethod
+        def create(**_kwargs):
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content="Flood exposure score: 85/100."))]
+            )
+
+    class FakeGroq:
+        def __init__(self, **_kwargs):
+            self.chat = SimpleNamespace(completions=FakeCompletions())
+
+    monkeypatch.setattr(groq_client, "Groq", FakeGroq)
+    with pytest.raises(RuntimeError, match="unsupported community score claims"):
+        groq_client.ask_floodresilience_ai(
+            "Summarize Community A screening results.",
+            context="Selected community: Community A; flood_exposure: 70",
+        )
