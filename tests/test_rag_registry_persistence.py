@@ -129,3 +129,79 @@ def test_retriever_rejects_missing_permission_evidence():
     with pytest.raises(ValueError, match="ineligible"):
         retriever.index_documents([incomplete])
     assert retriever.indexed_chunk_count == 0
+
+
+
+def test_registry_save_and_reload_round_trip(tmp_path):
+    from rag.registry import save_registry
+
+    path = tmp_path / "nested" / "registry.json"
+    records = [sample_record()]
+    save_registry(records, path)
+    assert load_registry(path) == records
+    assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == "1.0"
+
+
+def test_registry_save_rejects_invalid_records_without_overwriting(tmp_path):
+    from rag.registry import save_registry
+
+    path = tmp_path / "registry.json"
+    path.write_text('{"schema_version":"1.0","documents":[]}', encoding="utf-8")
+    with pytest.raises(ValueError, match="missing fields"):
+        save_registry([{"document_id": "incomplete"}], path)
+    assert load_registry(path) == []
+
+
+def test_stored_retrieval_eligible_flag_is_not_trusted():
+    record = sample_record(
+        verification_status="reviewed",
+        license_status="unknown",
+        retrieval_eligible=True,
+    )
+    assert not is_retrieval_eligible(record)
+
+
+def test_get_registry_record_uses_stable_document_id(tmp_path):
+    from rag.registry import get_registry_record, save_registry
+
+    path = tmp_path / "registry.json"
+    save_registry([sample_record()], path)
+    assert get_registry_record(path, "pdma-kp-plan-2025")["title"] == "Provincial Disaster Management Plan"
+    with pytest.raises(KeyError, match="not found"):
+        get_registry_record(path, "missing-id")
+
+
+def test_ingest_from_registry_blocks_current_ndma_record(tmp_path):
+    from rag.ingestion import ingest_from_registry
+
+    ndma_record = sample_record(
+        document_id="PK-NDMA-POST-MONSOON-INFRASTRUCTURE-ASSESSMENT-2026",
+        verification_status="reviewed",
+        license_status="unknown",
+        permission_evidence="",
+    )
+    registry_path = tmp_path / "registry.json"
+    registry_path.write_text(
+        json.dumps({"schema_version": "1.0", "documents": [ndma_record]}),
+        encoding="utf-8",
+    )
+    source = tmp_path / "ndma.txt"
+    source.write_text("This file must not be ingested.", encoding="utf-8")
+    with pytest.raises(ValueError, match="ineligible"):
+        ingest_from_registry(registry_path, ndma_record["document_id"], source)
+
+
+def test_ingest_from_registry_loads_eligible_local_text_file(tmp_path):
+    from rag.ingestion import ingest_from_registry
+    from rag.registry import save_registry
+
+    record = sample_record()
+    registry_path = tmp_path / "registry.json"
+    save_registry([record], registry_path)
+    source = tmp_path / "approved.txt"
+    source.write_text("Flood preparedness guidance.", encoding="utf-8")
+    documents = ingest_from_registry(registry_path, record["document_id"], source)
+    assert len(documents) == 1
+    assert documents[0].document_id == record["document_id"]
+    assert documents[0].metadata["source_sha256"]
+    assert documents[0].metadata["ingestion_status"] == "extracted"
