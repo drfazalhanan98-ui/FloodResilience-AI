@@ -102,7 +102,9 @@ def test_restored_pipeline_requires_compatible_embedding_dimensions(tmp_path):
     pipeline.save_index(path)
 
     class WrongDimensionEmbedder:
-        model_identity = KeywordEmbedder.model_identity
+        @property
+        def model_identity(self):
+            return KeywordEmbedder().model_identity
 
         def embed(self, texts):
             return np.ones((len(texts), 3), dtype=np.float32)
