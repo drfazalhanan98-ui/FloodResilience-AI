@@ -10,6 +10,16 @@ from core.data_service import load_dashboard_data
 from rag.app_integration import load_advisor_pipeline
 from rag.generation import generate_grounded_answer
 
+
+def get_app_setting(name: str, default: str = "") -> str:
+    """Read a deployment setting safely from Streamlit secrets or environment."""
+    try:
+        value = st.secrets.get(name, default)
+    except Exception:
+        value = default
+    return value or os.getenv(name, default)
+
+
 st.set_page_config(
     page_title="AI Resilience Advisor | FloodResilience AI",
     page_icon="🤖",
@@ -108,11 +118,9 @@ with st.expander("Data and methodology supplied to the AI"):
     st.text(context)
 
 with st.expander("Knowledge-base status"):
-    configured_index = st.secrets.get("RAG_INDEX_PATH", "") if hasattr(st, "secrets") else ""
+    configured_index = get_app_setting("RAG_INDEX_PATH")
     index_path = Path(
-        configured_index
-        or os.getenv("RAG_INDEX_PATH")
-        or (BASE_DIR / "knowledge_base" / "vector_index.npz")
+        configured_index or (BASE_DIR / "knowledge_base" / "vector_index.npz")
     )
     st.write(f"Configured vector index: `{index_path}`")
     if index_path.is_file():
@@ -142,10 +150,10 @@ if st.button("Generate resilience advisory", type="primary"):
     if not task.strip():
         st.warning("Enter a planning question before generating an analysis.")
     elif mode == "Evidence-grounded (verified knowledge base)":
-        configured_model = st.secrets.get(
+        configured_model = get_app_setting(
             "RAG_EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
         )
-        configured_revision = st.secrets.get("RAG_EMBEDDING_REVISION", "unspecified")
+        configured_revision = get_app_setting("RAG_EMBEDDING_REVISION", "unspecified")
         try:
             with st.spinner("Loading and validating the curated knowledge base..."):
                 pipeline = get_cached_pipeline(
