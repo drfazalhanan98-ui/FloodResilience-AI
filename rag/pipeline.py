@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 from rag.evidence import build_evidence_records
@@ -37,6 +38,21 @@ class RAGPipeline:
             documents, chunk_size=chunk_size, overlap=overlap
         )
 
+    def save_index(self, path: str | Path) -> None:
+        """Persist the current vector index and its chunk-level provenance."""
+        self.retriever.save_index(path)
+
+    @classmethod
+    def load_index(cls, path: str | Path, embedder: Any) -> "RAGPipeline":
+        """Restore a persisted index using its original embedding model/version.
+
+        The caller is responsible for supplying an embedder compatible with
+        the one used when the index was created.
+        """
+        pipeline = cls(embedder)
+        pipeline.retriever = RAGRetriever.load_index(path, embedder)
+        return pipeline
+
     def retrieve_evidence(
         self, question: str, *, top_k: int = 5
     ) -> list[dict[str, Any]]:
@@ -47,6 +63,6 @@ class RAGPipeline:
     def build_messages(
         self, question: str, *, top_k: int = 5
     ) -> list[dict[str, str]]:
-        """Build grounded chat messages from the current in-memory index."""
+        """Build grounded chat messages from the current index."""
         evidence = self.retrieve_evidence(question, top_k=top_k)
         return build_grounded_messages(question, evidence)

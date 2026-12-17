@@ -1,5 +1,6 @@
 """Document indexing and evidence retrieval orchestration."""
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 
@@ -60,6 +61,18 @@ class RAGRetriever:
         self.store.add(chunks, vectors)
         self._indexed_document_ids.update(doc.document_id for doc in new_docs)
         return len(chunks)
+
+    def save_index(self, path: str | Path) -> None:
+        """Persist vectors and chunk provenance to a local NPZ archive."""
+        self.store.save(path)
+
+    @classmethod
+    def load_index(cls, path: str | Path, embedder) -> "RAGRetriever":
+        """Restore an index; caller must supply the same embedding model/version."""
+        retriever = cls(embedder)
+        retriever.store = NumpyVectorStore.load(path)
+        retriever._indexed_document_ids = retriever.store.document_ids
+        return retriever
 
     def retrieve(self, query: str, *, top_k: int = 5) -> list[RetrievedChunk]:
         if not query or not query.strip():

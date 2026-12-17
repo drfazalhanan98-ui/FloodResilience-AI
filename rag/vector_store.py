@@ -17,6 +17,11 @@ class NumpyVectorStore:
     def size(self) -> int:
         return len(self._chunks)
 
+    @property
+    def document_ids(self) -> set[str]:
+        """Return document IDs represented in the current index."""
+        return {chunk.document_id for chunk in self._chunks}
+
     def add(self, chunks: list[TextChunk], vectors: np.ndarray) -> None:
         vectors = np.asarray(vectors, dtype=np.float32)
         if vectors.ndim != 2 or vectors.shape[0] != len(chunks):
@@ -93,7 +98,14 @@ class NumpyVectorStore:
             raise ValueError("Persisted chunk records must be a list.")
         chunks = []
         for record in records:
-            if not isinstance(record, dict) or not {"chunk_id", "document_id", "text", "metadata"} <= record.keys():
+            if (
+                not isinstance(record, dict)
+                or not {"chunk_id", "document_id", "text", "metadata"} <= record.keys()
+                or not isinstance(record["chunk_id"], str)
+                or not isinstance(record["document_id"], str)
+                or not isinstance(record["text"], str)
+                or not isinstance(record["metadata"], dict)
+            ):
                 raise ValueError("Persisted chunk record has an invalid structure.")
             chunks.append(TextChunk(
                 chunk_id=record["chunk_id"],
