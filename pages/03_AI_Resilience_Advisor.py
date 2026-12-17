@@ -106,7 +106,7 @@ mode = st.radio(
         "Evidence-grounded (verified knowledge base)",
         "General AI planning (not source-grounded)",
     ],
-    index=0,
+    index=1,
     help=(
         "Evidence-grounded mode answers only from passages retrieved from the "
         "curated knowledge base. General AI planning uses Groq without retrieved "
