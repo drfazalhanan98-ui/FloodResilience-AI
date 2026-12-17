@@ -71,9 +71,7 @@ class RAGRetriever:
         """Restore an index; caller must supply the same embedding model/version."""
         retriever = cls(embedder)
         retriever.store = NumpyVectorStore.load(path)
-        retriever._indexed_document_ids = {
-            chunk.document_id for chunk in retriever.store._chunks
-        }
+        retriever._indexed_document_ids = retriever.store.document_ids
         return retriever
 
     def retrieve(self, query: str, *, top_k: int = 5) -> list[RetrievedChunk]:
