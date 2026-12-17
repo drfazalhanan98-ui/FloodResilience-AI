@@ -22,3 +22,12 @@ def test_final_numerical_audit_is_required():
     instruction = MASTER_SYSTEM_INSTRUCTION.lower()
     assert "before finalizing, audit every number in the response" in instruction
     assert "remove unsupported numbers" in instruction
+
+
+
+def test_simulated_scores_are_individually_qualified_and_contact_details_excluded():
+    instruction = MASTER_SYSTEM_INSTRUCTION.lower()
+    assert "qualify each individual score in its own sentence" in instruction
+    assert "simulated prototype indicator" in instruction
+    assert "do not recommend, compile, distribute, store, or request emergency contact information" in instruction
+    assert "regularly" in instruction and "periodically" in instruction

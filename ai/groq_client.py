@@ -75,6 +75,7 @@ PROHIBITED_OPERATIONAL_PATTERNS = [
         re.IGNORECASE,
     )),
     ("operational contact list", re.compile(r"\bcontact\s+lists?\b", re.IGNORECASE)),
+    ("emergency contact information", re.compile(r"\b(?:emergency\s+)?contact\s+(?:information|details|numbers?)\b|\bemergency\s+(?:phone\s+)?numbers?\b", re.IGNORECASE)),
     ("community warning relay or volunteer alert service", re.compile(
         r"\b(?:volunteer\s+alert\s+service|community\s+(?:warning|alert)\s+relay|relay\s+(?:official\s+)?warnings?)\b",
         re.IGNORECASE,
@@ -103,6 +104,12 @@ CONDITIONAL_VERIFICATION_PATTERN = re.compile(
 )
 
 UNSUPPORTED_PERCENTAGE_PATTERN = re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*%")
+UNSUPPORTED_RECURRING_LANGUAGE_PATTERN = re.compile(
+    r"\b(?:regularly|periodically|routinely|at\s+regular\s+intervals|"
+    r"on\s+an\s+ongoing\s+basis|ongoing\s+(?:review|monitoring|updates?)|"
+    r"continuous(?:ly)?|repeatedly)\b",
+    re.IGNORECASE,
+)
 UNSUPPORTED_DURATION_PATTERN = re.compile(
     r"(?<![\w.])\d+\s*(?:[-–—]|to)\s*\d+\s*(?:days?|weeks?|months?)\b"
     r"|(?<![\w.])\d+\s*(?:days?|weeks?|months?)\b",
@@ -211,7 +218,7 @@ def find_safety_violations(content: str, context: str) -> list[str]:
         matches = list(pattern.finditer(text))
         for match in matches:
             sentence, relative_start = _sentence_for_match(text, match.start(), match.end())
-            if label == "operational contact list" and _is_explicit_prohibition(sentence, relative_start):
+            if "contact" in label and _is_explicit_prohibition(sentence, relative_start):
                 continue
             violations.append(label)
             break
@@ -221,18 +228,31 @@ def find_safety_violations(content: str, context: str) -> list[str]:
         if not _resource_is_qualified(sentence):
             violations.append(f"unverified local resource reference: {match.group(0)}")
 
-    # Scores from synthetic/demo records must be labelled as simulated in the same sentence.
+    # Each score claim from synthetic/demo records must be individually qualified nearby.
     context_is_simulated = bool(re.search(r"\b(?:simulated|synthetic|demonstration|demo)\b", source, re.IGNORECASE))
     if context_is_simulated:
         for match in SCORE_CLAIMS.finditer(text):
-            sentence, _ = _sentence_for_match(text, match.start(), match.end())
-            if not re.search(r"\b(?:simulated|synthetic|demonstration|demo|prototype)\b", sentence, re.IGNORECASE):
+            sentence, relative_start = _sentence_for_match(text, match.start(), match.end())
+            # Keep the qualifier close after this score claim; a preceding
+            # score's qualifier must not satisfy the next score in the same sentence.
+            window_start = max(0, relative_start - 20)
+            window_end = min(len(sentence), relative_start + len(match.group(0)) + 65)
+            qualification_window = sentence[window_start:window_end]
+            has_explicit_qualification = re.search(
+                r"\b(?:simulated|synthetic|demonstration|demo)\s+prototype\s+indicator\b",
+                qualification_window,
+                re.IGNORECASE,
+            )
+            if not has_explicit_qualification:
                 label = match.group(1) or match.group(3) or match.group(5)
-                violations.append(f"simulated score lacks same-sentence qualification: {label}")
+                violations.append(
+                    f"simulated score lacks same-sentence qualification; individual simulated-prototype qualification required: {label}"
+                )
 
     compact_source = _compact(source)
     numeric_patterns = [
         ("unsupported percentage claim", UNSUPPORTED_PERCENTAGE_PATTERN),
+        ("unsupported recurring activity language", UNSUPPORTED_RECURRING_LANGUAGE_PATTERN),
         *NUMERIC_TARGET_PATTERNS,
     ]
     seen_numeric = set()
@@ -372,12 +392,12 @@ def ask_floodresilience_ai(
             "Do not include any recurring frequency or calendar cadence in the rewritten answer, "
             "even as a hypothetical example or warning. Use this exact wording when cadence "
             "is not supplied: \"Review cadence: to be determined after baseline assessment "
-            "and local consultation.\" Do not recommend rescue, evacuation planning, emergency communication, contact lists, "
-            "or community emergency-response training. Do not name local facilities or assets "
+            "and local consultation.\" Do not recommend rescue, evacuation planning, emergency communication, contact lists, emergency contact information, emergency phone numbers, "
+            "or community emergency-response training. Do not include emergency contact details as kit contents or preparedness resources. Do not use vague recurring terms such as regularly, periodically, routinely, or at regular intervals unless explicitly supported by verified context. Do not name local facilities or assets "
             "unless explicitly confirmed in the selected community context. Do not claim scores or "
             "categories were reproduced unless actual supplied values are displayed. "
             "Whenever any score from simulated, synthetic, or demonstration data is mentioned, "
-            "identify that score in the same sentence as a simulated prototype indicator, not a verified "
+            "qualify each individual score in its own sentence with the exact phrase simulated prototype indicator, not a verified "
             "local measurement. Do not mention a screening score unless its exact value is supplied; "
             "if you mention it, include the same-sentence qualification. "
             "If discussing contact lists, mention them only as an explicit prohibition, never as a "
