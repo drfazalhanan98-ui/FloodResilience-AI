@@ -22,9 +22,12 @@ def has_five_intervention_sections(content: str) -> bool:
 
 # Match explicit component-score syntax only. Avoid treating arbitrary numbers later
 # in a sentence about a component as though they were that component's score.
+# Match explicit component-score syntax only. Avoid treating arbitrary numbers later
+# in a sentence about a component as though they were that component's score.
 SCORE_CLAIMS = re.compile(
-    r"\b(flood\s+exposure|social\s+vulnerability|essential[- ]services?\s+need|screening\s+score)"
+    r"\b(flood\s+exposure|social\s+vulnerability|essential[- ]services?\s+need)"
     r"\s+(?:component\s+)?score\s*(?:is\s*)?(?:[:=]|of)?\s*\(?(\d{1,3})(?:\s*/\s*100)?\b"
+    r"|\b(screening\s+score)\s*(?:is\s*)?(?:[:=]|of)?\s*\(?(\d{1,3})(?:\s*/\s*100)?\b"
     r"|\b(flood\s+exposure|social\s+vulnerability|essential[- ]services?\s+need)"
     r"\s*[:=]\s*\(?(\d{1,3})(?:\s*/\s*100)?\b",
     flags=re.IGNORECASE,
@@ -36,8 +39,8 @@ def find_unsupported_score_claims(content: str, context: str) -> list[str]:
     normalized_context = (context or "").lower().replace("_", " ").replace("-", " ")
     unsupported = []
     for match in SCORE_CLAIMS.finditer(content or ""):
-        label = match.group(1) or match.group(3)
-        value = match.group(2) or match.group(4)
+        label = match.group(1) or match.group(3) or match.group(5)
+        value = match.group(2) or match.group(4) or match.group(6)
         label_pattern = re.escape(label.lower()).replace(r"\ ", r"[\s_-]+")
         evidence_pattern = re.compile(
             label_pattern + r"[^0-9]{0,50}" + re.escape(value) + r"(?:\s*/\s*100)?",
