@@ -377,10 +377,17 @@ def ask_floodresilience_ai(
                 "target-setting method, measurement method, and safeguards. Do not include a "
                 "planning timeframe unless it is explicitly supported by the selected community context or a verified source."
             )
+        score_correction_guidance = (
+            "Correct component-score labels using the exact corresponding value in the selected "
+            "community context; never substitute one component's value for another. "
+            "If exact support is unclear, omit the component score. "
+            if unsupported_scores else ""
+        )
         repair_content = (
             application_context
             + "\n\nFACTUAL-INTEGRITY CORRECTION:\n"
-            "Rewrite the complete answer. Remove every claim identified by the validation report. "
+            + score_correction_guidance
+            + "Rewrite the complete answer. Remove every claim identified by the validation report. "
             "Do not explain the validation failure and do not repeat prohibited claim wording. "
             "Do not invent values to fill missing data. Treat all unconfirmed local facilities, "
             "organizations, communication channels, routes, shelters, and resources as unknown. "
