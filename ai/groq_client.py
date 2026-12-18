@@ -9,7 +9,7 @@ from config import DEFAULT_GROQ_MODEL, get_groq_api_key
 
 
 # Displayed in the Streamlit advisor so the deployed validator can be identified.
-VALIDATOR_BUILD_ID = "FR-VALIDATOR-2026-12-18-C"
+VALIDATOR_BUILD_ID = "FR-VALIDATOR-2026-12-18-D"
 
 
 INTERVENTION_HEADINGS = re.compile(
