@@ -77,29 +77,16 @@ context = (
 )
 
 default_task = (
-    "Interpret the selected community's preliminary screening profile and develop "
-    "exactly five practical flood-preparedness and community-resilience planning "
-    "interventions. For each intervention provide: objective and rationale; "
-    "priority groups or assets; practical steps; potential responsible stakeholder "
-    "roles; indicative planning timeframe; resources or data needed; and measurable "
-    "monitoring indicators. For every indicator specify baseline (or state 'to be "
-    "established through a documented field assessment'), target-setting approach, "
-    "measurement method, and monitoring frequency. Do not invent or assume numeric "
-    "baselines, targets, percentages, rates, ratios, budgets, costs, capacity figures, "
-    "warning thresholds, river levels, rainfall thresholds, evacuation triggers, or "
-    "response-time commitments. Where no authoritative target exists, describe how "
-    "it should be set after baseline measurement and consultation with competent "
-    "authorities, technical professionals, and affected communities. Any indicative "
-    "timeframe must be labelled as a planning estimate, not a standard or promise. "
-    "Include key safeguards and dependencies. Do not describe scores as probabilities "
-    "or likelihoods of flooding. Do not present proposed community communication as "
-    "an existing or live early-warning service. Do not recommend DIY barriers, berms, "
-    "embankments, channel works, or other structural measures; if a structural option "
-    "is discussed, make qualified engineering assessment, authority approval, and "
-    "downstream-impact assessment mandatory. Do not invent local facts, budgets, "
-    "named organizations, or citations. State that records are simulated and identify "
-    "what must be validated locally. Before responding, check every numerical claim "
-    "and remove any value not supplied in the context or supported by a verified source."
+    "Using only the retrieved source passages, prepare a concise evidence brief. "
+    "Identify the flood-intensifying factors reported by the Pakistan study; "
+    "summarize the mitigation strategy categories and the study's reported ranking; "
+    "briefly explain the research method; distinguish national-level study findings "
+    "from current district or community conditions; and identify the local evidence "
+    "that would be needed before making district-level recommendations. Cite each "
+    "substantive claim using the retrieved evidence labels. Do not invent local facts, "
+    "budgets, contacts, shelter locations, warning thresholds, schedules, evacuation "
+    "or rescue instructions, or structural engineering recommendations. Treat all "
+    "prototype community scores as simulated inputs, not measured flood probabilities."
 )
 
 task = st.text_area(
@@ -115,7 +102,7 @@ mode = st.radio(
         "Evidence-grounded (verified knowledge base)",
         "General AI planning (not source-grounded)",
     ],
-    index=1,
+    index=0,
     help=(
         "Evidence-grounded mode answers only from passages retrieved from the "
         "curated knowledge base. General AI planning uses Groq without retrieved "
@@ -135,23 +122,27 @@ with st.expander("Knowledge-base status"):
     if index_path.is_file():
         st.success("A vector-index file is present. Its embedding identity and contents will be validated when loaded.")
     else:
-        st.warning(
-            "No persistent vector index is configured. The verified knowledge base "
-            "is not yet available to this deployment; evidence-grounded generation "
-            "will remain disabled until an eligible corpus is curated and indexed."
+        st.info(
+            "No prebuilt vector index is present. With the lightweight hashing "
+            "backend, the app will build an index on first use from locally stored "
+            "registry-eligible sources only; it will not download unapproved documents."
         )
     st.caption(
         "A document is eligible only after verification, permitted reuse status, "
-        "reviewer identity, review date, and permission evidence are recorded."
+        "reviewer identity, review date, and permission evidence are recorded. "
+        "The default hashing backend is a lightweight lexical retrieval baseline, "
+        "not a semantic embedding model."
     )
 
 
 @st.cache_resource(show_spinner=False)
-def get_cached_pipeline(path: str, model_name: str, model_revision: str):
+def get_cached_pipeline(path: str, backend: str, model_name: str, model_revision: str):
     return load_advisor_pipeline(
         path,
+        backend=backend,
         model_name=model_name,
         model_revision=model_revision,
+        build_if_missing=True,
     )
 
 
@@ -159,6 +150,7 @@ if st.button("Generate resilience advisory", type="primary"):
     if not task.strip():
         st.warning("Enter a planning question before generating an analysis.")
     elif mode == "Evidence-grounded (verified knowledge base)":
+        configured_backend = get_app_setting("RAG_EMBEDDING_BACKEND", "hashing")
         configured_model = get_app_setting(
             "RAG_EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
         )
@@ -166,7 +158,7 @@ if st.button("Generate resilience advisory", type="primary"):
         try:
             with st.spinner("Loading and validating the curated knowledge base..."):
                 pipeline = get_cached_pipeline(
-                    str(index_path), configured_model, configured_revision
+                    str(index_path), configured_backend, configured_model, configured_revision
                 )
             if pipeline.indexed_chunk_count == 0:
                 st.warning(
