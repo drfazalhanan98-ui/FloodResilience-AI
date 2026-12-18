@@ -147,9 +147,10 @@ with st.expander("Knowledge-base status"):
 
 
 @st.cache_resource(show_spinner=False)
-def get_cached_pipeline(path: str, model_name: str, model_revision: str):
+def get_cached_pipeline(path: str, backend: str, model_name: str, model_revision: str):
     return load_advisor_pipeline(
         path,
+        backend=backend,
         model_name=model_name,
         model_revision=model_revision,
     )
@@ -159,6 +160,7 @@ if st.button("Generate resilience advisory", type="primary"):
     if not task.strip():
         st.warning("Enter a planning question before generating an analysis.")
     elif mode == "Evidence-grounded (verified knowledge base)":
+        configured_backend = get_app_setting("RAG_EMBEDDING_BACKEND", "hashing")
         configured_model = get_app_setting(
             "RAG_EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
         )
@@ -166,7 +168,7 @@ if st.button("Generate resilience advisory", type="primary"):
         try:
             with st.spinner("Loading and validating the curated knowledge base..."):
                 pipeline = get_cached_pipeline(
-                    str(index_path), configured_model, configured_revision
+                    str(index_path), configured_backend, configured_model, configured_revision
                 )
             if pipeline.indexed_chunk_count == 0:
                 st.warning(
