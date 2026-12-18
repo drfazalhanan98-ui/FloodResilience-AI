@@ -85,16 +85,17 @@ def test_data_explorer_combines_district_and_search_filters():
 
 def test_ai_advisor_displays_mocked_groq_response(monkeypatch):
     def fake_response(prompt, context="", model=None):
-        assert "exactly five practical flood-preparedness" in prompt
+        assert "Using only the retrieved source passages" in prompt
         assert "simulated demonstration data" in context
         assert "No live rainfall" in context
-        assert "target-setting approach" in prompt
+        assert "evidence brief" in prompt
         return "Mock resilience analysis for integration testing."
 
     monkeypatch.setattr(groq_client, "ask_floodresilience_ai", fake_response)
     page = ROOT / "pages" / "03_AI_Resilience_Advisor.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
     assert any("not percentages" in item.value for item in at.info)
+    at.radio[0].set_value("General AI planning (not source-grounded)").run()
     at.button[0].click().run()
     assert not at.exception
     assert any(
@@ -110,6 +111,7 @@ def test_ai_advisor_shows_clear_error_when_groq_service_fails(monkeypatch):
     monkeypatch.setattr(groq_client, "ask_floodresilience_ai", fake_failure)
     page = ROOT / "pages" / "03_AI_Resilience_Advisor.py"
     at = AppTest.from_file(str(page), default_timeout=20).run()
+    at.radio[0].set_value("General AI planning (not source-grounded)").run()
     at.button[0].click().run()
     assert not at.exception
     assert any("AI service unavailable" in element.value for element in at.error)
