@@ -4,15 +4,16 @@ Run from the repository root:
     python scripts/build_rag_index.py
 
 Optional environment variables:
-    RAG_EMBEDDING_MODEL (default: sentence-transformers/all-MiniLM-L6-v2)
-    RAG_EMBEDDING_REVISION (default: unspecified)
+    RAG_EMBEDDING_BACKEND (default: hashing)
+    RAG_EMBEDDING_MODEL (semantic backend only)
+    RAG_EMBEDDING_REVISION (semantic backend only)
 """
 from __future__ import annotations
 
 import os
 from pathlib import Path
 
-from rag.embeddings import SentenceTransformerEmbedder
+from rag.embeddings import HashingEmbedder, SentenceTransformerEmbedder
 from rag.ingestion import ingest_registered_document
 from rag.pipeline import RAGPipeline
 from rag.registry import is_retrieval_eligible, load_registry
@@ -36,7 +37,11 @@ def build_index() -> int:
         if not isinstance(relative_path, str) or not relative_path.strip():
             rejected.append(record["document_id"])
             continue
-        source_path = ROOT / relative_path
+        source_path = (ROOT / relative_path).resolve()
+        if ROOT.resolve() not in source_path.parents:
+            raise ValueError(
+                f"Registry source path escapes the repository: {relative_path}"
+            )
         documents.extend(ingest_registered_document(source_path, record))
 
     if not documents:
@@ -45,14 +50,23 @@ def build_index() -> int:
             "Review the registry and add permitted, verified source files first."
         )
 
-    model_name = os.getenv(
-        "RAG_EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
-    )
-    model_revision = os.getenv("RAG_EMBEDDING_REVISION", "unspecified")
-    embedder = SentenceTransformerEmbedder(
-        model_name=model_name,
-        model_revision=model_revision,
-    )
+    backend = os.getenv("RAG_EMBEDDING_BACKEND", "hashing").strip().lower()
+    if backend == "hashing":
+        embedder = HashingEmbedder()
+    elif backend == "sentence-transformers":
+        model_name = os.getenv(
+            "RAG_EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
+        )
+        model_revision = os.getenv("RAG_EMBEDDING_REVISION", "unspecified")
+        embedder = SentenceTransformerEmbedder(
+            model_name=model_name,
+            model_revision=model_revision,
+        )
+    else:
+        raise ValueError(
+            "RAG_EMBEDDING_BACKEND must be 'hashing' or 'sentence-transformers'."
+        )
+
     pipeline = RAGPipeline(embedder)
     chunk_count = pipeline.index_documents(documents)
     if chunk_count < 1:
@@ -66,7 +80,7 @@ def build_index() -> int:
     print(f"Eligible source documents: {len(documents)} document records")
     print(f"Excluded registry records: {len(rejected)}")
     print(f"Index path: {INDEX_PATH}")
-    print(f"Embedding model: {model_name} ({model_revision})")
+    print(f"Embedding backend: {backend}")
     return pipeline.indexed_chunk_count
 
 
