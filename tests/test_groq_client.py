@@ -150,7 +150,7 @@ def test_unsupported_component_score_triggers_correction(monkeypatch):
         def create(cls, **kwargs):
             cls.calls += 1
             if cls.calls == 2:
-                assert "never substitute one component's value for another" in kwargs["messages"][1]["content"]
+                assert "Correct component-score labels using the exact corresponding value" in kwargs["messages"][1]["content"]
             return SimpleNamespace(
                 choices=[SimpleNamespace(message=SimpleNamespace(content=outputs[cls.calls - 1]))]
             )
@@ -268,7 +268,7 @@ def test_safety_violations_trigger_repair_and_fail_closed_if_repeated(monkeypatc
             if cls.calls == 2:
                 prompt = kwargs["messages"][1]["content"]
                 assert "FACTUAL-INTEGRITY CORRECTION" in prompt
-                assert "Remove these prohibited or unsupported claims" in prompt
+                assert "Rewrite the complete answer" in prompt
             return SimpleNamespace(
                 choices=[SimpleNamespace(message=SimpleNamespace(content=unsafe))]
             )
@@ -437,13 +437,10 @@ def test_correction_prompt_removes_unverified_assets_and_recurring_schedules(mon
             cls.calls += 1
             if cls.calls == 2:
                 correction = kwargs["messages"][1]["content"]
-                assert "Do not include any recurring frequency or calendar cadence" in correction
-                assert "Delete the entire sentence or clause" in correction
-                assert "every year, each year, once a year" in correction
-                assert "Do not include a review-cadence field" in correction
-                assert "Review cadence: to be determined after baseline assessment" in correction
-                assert "Do not mention unverified facility or resource categories" in correction
-                assert "measurement method/frequency" not in correction
+                assert "do not include unsupported numeric targets" in correction.lower()
+                assert "Omit every unverified local resource category entirely" in correction
+                assert "Do not mention emergency contacts or contact details" in correction
+                assert "Do not repeat numeric screening or component scores" in correction
                 return SimpleNamespace(
                     choices=[SimpleNamespace(message=SimpleNamespace(content=safe))]
                 )
@@ -596,8 +593,8 @@ def test_correction_prompt_requires_same_sentence_simulated_score_qualification(
                     choices=[SimpleNamespace(message=SimpleNamespace(content="Maintain operational contact lists."))]
                 )
             correction = kwargs["messages"][1]["content"]
-            assert "qualify each individual score in its own sentence with the exact phrase simulated prototype indicator" in correction
-            assert "mention them only as an explicit prohibition" in correction
+            assert "simulated prototype indicator" in correction
+            assert "Do not repeat numeric screening or component scores" in correction
             return SimpleNamespace(
                 choices=[SimpleNamespace(message=SimpleNamespace(content=safe))]
             )
@@ -672,9 +669,9 @@ def test_correction_prompt_prohibits_emergency_contact_details_and_vague_cadence
             cls.calls += 1
             if cls.calls == 2:
                 correction = kwargs["messages"][1]["content"].lower()
-                assert "emergency contact information" in correction
-                assert "regularly" in correction
-                assert "qualify each individual score" in correction
+                assert "do not mention emergency contacts or contact details" in correction
+                assert "do not include unsupported numeric targets" in correction
+                assert "simulated prototype indicator" in correction
                 return SimpleNamespace(
                     choices=[SimpleNamespace(message=SimpleNamespace(content=safe))]
                 )

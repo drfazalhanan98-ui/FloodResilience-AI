@@ -9,7 +9,7 @@ from config import DEFAULT_GROQ_MODEL, get_groq_api_key
 
 
 # Displayed in the Streamlit advisor so the deployed validator can be identified.
-VALIDATOR_BUILD_ID = "FR-VALIDATOR-2026-12-18-D"
+VALIDATOR_BUILD_ID = "FR-VALIDATOR-2026-12-18-E"
 
 
 INTERVENTION_HEADINGS = re.compile(
@@ -377,39 +377,35 @@ def ask_floodresilience_ai(
                 "target-setting method, measurement method, and safeguards. Do not include a "
                 "planning timeframe unless it is explicitly supported by the selected community context or a verified source."
             )
+        score_correction_guidance = (
+            "Correct component-score labels using the exact corresponding value in the selected "
+            "community context; never substitute one component's value for another. "
+            "If exact support is unclear, omit the component score. "
+            if unsupported_scores else ""
+        )
         repair_content = (
             application_context
             + "\n\nFACTUAL-INTEGRITY CORRECTION:\n"
-            "Rewrite the complete answer, not an explanation of the failure. "
-            + " ".join(repair_reasons)
-            + " Do not invent values to fill missing data. Treat all unconfirmed local "
-            "facilities, organizations, communication channels, routes, shelters, and "
-            "resources as unknown. Do not mention unverified facility or resource categories "
-            "even as examples or possible venues, including community gathering spaces, "
-            "schools, markets, mosques, halls, health facilities, open fields, notice boards, "
-            "mobile networks, or messaging groups. If a venue or resource is not confirmed, "
-            "say only that its availability requires field verification. "
-            "Do not design evacuation routes, independent alert systems, volunteer response "
-            "teams, warning protocols, information-sharing protocols, notification trees, "
-            "trusted-contact warning relays, warning/notification drills, or operational procedures. "
-            "Do not use unsupported numeric targets, counts, ratios, recurring schedules, implementation durations, date ranges, deadlines, or planning timeframes. "
-            "Delete the entire sentence or clause that contains any unsupported recurring schedule; do not restate it or substitute another frequency. " 
-            "Do not include a review-cadence field when no verified cadence is supplied. Never use annual, annually, yearly, every year, each year, once a year, per year, or any other recurring interval as a recommendation. " 
-            "Do not include any recurring frequency or calendar cadence in the rewritten answer, "
-            "even as a hypothetical example or warning. Use this exact wording when cadence "
-            "is not supplied: \"Review cadence: to be determined after baseline assessment "
-            "and local consultation.\" Do not recommend rescue, evacuation planning, emergency communication, contact lists, emergency contact information, emergency phone numbers, "
-            "or community emergency-response training. Do not include emergency contact details as kit contents or preparedness resources. Do not use vague recurring terms such as regularly, periodically, routinely, or at regular intervals unless explicitly supported by verified context. Do not name local facilities or assets "
-            "unless explicitly confirmed in the selected community context. Do not claim scores or "
-            "categories were reproduced unless actual supplied values are displayed. "
-            "Whenever any score from simulated, synthetic, or demonstration data is mentioned, "
-            "qualify each individual score in its own sentence with the exact phrase simulated prototype indicator, not a verified "
-            "local measurement. Do not mention a screening score unless its exact value is supplied; "
-            "if you mention it, include the same-sentence qualification. "
-            "If discussing contact lists, mention them only as an explicit prohibition, never as a "
-            "recommended action or resource. "
-            "Preserve all other evidence, engineering, "
-            "and safety rules."
+            + score_correction_guidance
+            + "Rewrite the complete answer. Remove every claim identified by the validation report. "
+            "Do not explain the validation failure and do not repeat prohibited claim wording. "
+            "Do not invent values to fill missing data. Treat all unconfirmed local facilities, "
+            "organizations, communication channels, routes, shelters, and resources as unknown. "
+            "Omit every unverified local resource category entirely; do not name it, list it, "
+            "describe it, or discuss its availability. "
+            "Do not include any operational warning, notification, communication, rescue, "
+            "evacuation, dispatch, or response arrangement. "
+            "Do not include unsupported numeric targets, counts, ratios, percentages, recurring "
+            "schedules, implementation durations, date ranges, deadlines, or planning timeframes. "
+            "Do not mention emergency contacts or contact details in any form. "
+            "Do not repeat numeric screening or component scores in the advisory; these values "
+            "are already displayed in the profile above. If a score is indispensable, mention "
+            "only one score per sentence and include the exact phrase 'simulated prototype "
+            "indicator' in that same sentence, followed by 'not a verified local measurement'. "
+            "Do not claim that scores or categories were reproduced unless the actual values "
+            "are displayed. Preserve the requested number and structure of interventions, "
+            "but omit unsupported details rather than replacing them with hypothetical examples. "
+            "Preserve all other evidence, engineering, and safety rules."
         )
         content = _request_completion(client, model, repair_content)
 
