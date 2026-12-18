@@ -150,7 +150,7 @@ def test_unsupported_component_score_triggers_correction(monkeypatch):
         def create(cls, **kwargs):
             cls.calls += 1
             if cls.calls == 2:
-                assert "never substitute one component's value for another" in kwargs["messages"][1]["content"]
+                assert "Correct component-score labels using the exact corresponding value" in kwargs["messages"][1]["content"]
             return SimpleNamespace(
                 choices=[SimpleNamespace(message=SimpleNamespace(content=outputs[cls.calls - 1]))]
             )
@@ -268,7 +268,7 @@ def test_safety_violations_trigger_repair_and_fail_closed_if_repeated(monkeypatc
             if cls.calls == 2:
                 prompt = kwargs["messages"][1]["content"]
                 assert "FACTUAL-INTEGRITY CORRECTION" in prompt
-                assert "Remove these prohibited or unsupported claims" in prompt
+                assert "Rewrite the complete answer" in prompt
             return SimpleNamespace(
                 choices=[SimpleNamespace(message=SimpleNamespace(content=unsafe))]
             )
@@ -669,7 +669,7 @@ def test_correction_prompt_prohibits_emergency_contact_details_and_vague_cadence
             cls.calls += 1
             if cls.calls == 2:
                 correction = kwargs["messages"][1]["content"].lower()
-                assert "Do not mention emergency contacts or contact details" in correction
+                assert "do not mention emergency contacts or contact details" in correction
                 assert "Do not include unsupported numeric targets" in correction
                 assert "simulated prototype indicator" in correction
                 return SimpleNamespace(
