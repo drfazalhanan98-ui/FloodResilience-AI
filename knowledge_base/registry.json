@@ -36,6 +36,34 @@
         "Establish and document a permitted-use basis before downloading, storing, chunking, embedding, or indexing the report.",
         "If permitted, archive the source file with a checksum and complete document-level metadata."
       ]
+    },
+    {
+      "document_id": "PK-ALAM-ALI-PAMUCAR-2024-FLOOD-PREPAREDNESS-DIGEST",
+      "title": "Elevating Pakistan’s flood preparedness: a fuzzy multi-criteria decision making approach — AI-generated research digest",
+      "issuing_organization": "Springer Nature / Financial Innovation",
+      "publication_year": 2024,
+      "source_url": "https://doi.org/10.1186/s40854-024-00659-7",
+      "document_type": "AI-generated research digest derived from an open-access peer-reviewed journal article",
+      "geographic_relevance": "Pakistan national context; not a district-specific assessment",
+      "language": "English",
+      "license_status": "open_access",
+      "verification_status": "verified",
+      "reviewer": "ChatGPT AI-assisted source and licence screening; human subject-matter review recommended",
+      "review_date": "2026-12-18",
+      "permission_evidence": "Springer Nature publisher article and PDF explicitly identify the 2024 article as Open Access under Creative Commons Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/. The digest retains author, article, DOI, publisher URL, and licence attribution.",
+      "local_path": "knowledge_base/sources/PK-ALAM-ALI-PAMUCAR-2024-FLOOD-PREPAREDNESS.md",
+      "version": "1.0",
+      "retrieval_eligible": true,
+      "review_scope": "AI-assisted screening of publisher identity, DOI, publication metadata, CC BY 4.0 licence statement, abstract, study questions, methodology, framework categories, and stated limitations. Digest content was checked against the publisher-hosted article pages and PDF page labels.",
+      "review_limitations": [
+        "This is an AI-generated paraphrased digest, not the publisher's full article.",
+        "Human subject-matter review has not yet been completed.",
+        "The article's national-level findings do not establish current conditions in any KP district or village.",
+        "The article reports that underlying study data are available from the corresponding author on reasonable request; respondent-level data are not included here."
+      ],
+      "citation_guidance": "Attribute all research claims to Alam, Ali, and Pamucar (2024). Use the printed article page numbers in the digest. Treat rankings and weights as study-specific analytical findings, not verified local measurements.",
+      "collection_status": "AI_digest_added_from_publisher_open_access_article",
+      "notes": "Prototype seed source for validating RAG ingestion and retrieval. Human expert review is recommended before substantive policy use."
     }
   ]
 }
