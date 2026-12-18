@@ -135,14 +135,16 @@ with st.expander("Knowledge-base status"):
     if index_path.is_file():
         st.success("A vector-index file is present. Its embedding identity and contents will be validated when loaded.")
     else:
-        st.warning(
-            "No persistent vector index is configured. The verified knowledge base "
-            "is not yet available to this deployment; evidence-grounded generation "
-            "will remain disabled until an eligible corpus is curated and indexed."
+        st.info(
+            "No prebuilt vector index is present. With the lightweight hashing "
+            "backend, the app will build an index on first use from locally stored "
+            "registry-eligible sources only; it will not download unapproved documents."
         )
     st.caption(
         "A document is eligible only after verification, permitted reuse status, "
-        "reviewer identity, review date, and permission evidence are recorded."
+        "reviewer identity, review date, and permission evidence are recorded. "
+        "The default hashing backend is a lightweight lexical retrieval baseline, "
+        "not a semantic embedding model."
     )
 
 
