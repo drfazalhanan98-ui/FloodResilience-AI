@@ -155,6 +155,7 @@ def get_cached_pipeline(path: str, backend: str, model_name: str, model_revision
         backend=backend,
         model_name=model_name,
         model_revision=model_revision,
+        build_if_missing=True,
     )
 
 
