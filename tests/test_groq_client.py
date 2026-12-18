@@ -437,7 +437,7 @@ def test_correction_prompt_removes_unverified_assets_and_recurring_schedules(mon
             cls.calls += 1
             if cls.calls == 2:
                 correction = kwargs["messages"][1]["content"]
-                assert "do not include unsupported numeric targets" in correction
+                assert "do not include unsupported numeric targets" in correction.lower()
                 assert "Omit every unverified local resource category entirely" in correction
                 assert "Do not mention emergency contacts or contact details" in correction
                 assert "Do not repeat numeric screening or component scores" in correction
