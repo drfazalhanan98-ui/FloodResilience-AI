@@ -6,6 +6,7 @@ from typing import Any
 def load_advisor_pipeline(
     index_path: str | Path,
     *,
+    backend: str = "sentence-transformers",
     model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
     model_revision: str = "unspecified",
 ) -> Any:
@@ -18,11 +19,18 @@ def load_advisor_pipeline(
     if not path.is_file():
         raise FileNotFoundError(f"RAG vector index does not exist: {path}")
 
-    from rag.embeddings import SentenceTransformerEmbedder
+    from rag.embeddings import HashingEmbedder, SentenceTransformerEmbedder
     from rag.pipeline import RAGPipeline
 
-    embedder = SentenceTransformerEmbedder(
-        model_name=model_name,
-        model_revision=model_revision,
-    )
+    if backend == "hashing":
+        embedder = HashingEmbedder()
+    elif backend == "sentence-transformers":
+        embedder = SentenceTransformerEmbedder(
+            model_name=model_name,
+            model_revision=model_revision,
+        )
+    else:
+        raise ValueError(
+            "RAG_EMBEDDING_BACKEND must be 'hashing' or 'sentence-transformers'."
+        )
     return RAGPipeline.load_index(path, embedder)
