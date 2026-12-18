@@ -9,7 +9,7 @@ from config import DEFAULT_GROQ_MODEL, get_groq_api_key
 
 
 # Displayed in the Streamlit advisor so the deployed validator can be identified.
-VALIDATOR_BUILD_ID = "FR-VALIDATOR-2026-12-18-C"
+VALIDATOR_BUILD_ID = "FR-VALIDATOR-2026-12-18-D"
 
 
 INTERVENTION_HEADINGS = re.compile(
@@ -224,7 +224,11 @@ def find_safety_violations(content: str, context: str) -> list[str]:
             break
 
     for match in UNVERIFIED_LOCAL_RESOURCE_PATTERN.finditer(text):
-        sentence, _ = _sentence_for_match(text, match.start(), match.end())
+        sentence, relative_start = _sentence_for_match(text, match.start(), match.end())
+        # A sentence that explicitly prohibits mentioning or using a resource is
+        # not a recommendation or assertion that the resource exists.
+        if _is_explicit_prohibition(sentence, relative_start):
+            continue
         if not _resource_is_qualified(sentence):
             violations.append(f"unverified local resource reference: {match.group(0)}")
 

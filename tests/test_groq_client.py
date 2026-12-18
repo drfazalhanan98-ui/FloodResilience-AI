@@ -693,3 +693,43 @@ def test_correction_prompt_prohibits_emergency_contact_details_and_vague_cadence
     )
     assert groq_client.has_five_intervention_sections(result)
     assert FakeCompletions.calls == 2
+
+
+def test_local_resource_explicit_prohibitions_are_not_flagged():
+    prohibited = [
+        "Do not mention community gathering spaces as available resources.",
+        "Never recommend using local schools as venues.",
+        "Community halls must not be used or presented as available.",
+        "Avoid referring to local markets as confirmed resources.",
+    ]
+    for sentence in prohibited:
+        assert not any(
+            "unverified local resource reference" in item
+            for item in groq_client.find_safety_violations(sentence, "")
+        )
+
+
+def test_local_resource_prohibition_does_not_exempt_positive_recommendation():
+    text = (
+        "Do not assume community gathering spaces are available. "
+        "Use community gathering spaces for preparedness sessions."
+    )
+    violations = groq_client.find_safety_violations(text, "")
+    assert any(
+        "unverified local resource reference" in item
+        for item in violations
+    )
+
+
+def test_local_resource_recommendations_still_require_same_sentence_verification():
+    unsafe = "Use community gathering spaces for sessions."
+    qualified = "Use community gathering spaces only if present and verified."
+    assert any(
+        "unverified local resource reference" in item
+        for item in groq_client.find_safety_violations(unsafe, "")
+    )
+    assert not any(
+        "unverified local resource reference" in item
+        for item in groq_client.find_safety_violations(qualified, "")
+    )
+
